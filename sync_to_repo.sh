@@ -23,13 +23,13 @@ done
 [ -d "$REPO/.git" ] || { echo "No git repo at $REPO" >&2; exit 1; }
 
 if [ "$BUILD" = 1 ]; then
-  echo "Rebuilding data…"
+  echo "Rebuilding data..."
   (cd "$HERE" && "$PY" build_data.py 2>&1 | grep -v -i warning)
 fi
 
-echo "Copying to $REPO…"
+echo "Copying to ${REPO}..."
 rsync -a --delete "$HERE/frames/" "$REPO/frames/"
-cp "$HERE"/{index.html,data.json,atoms.json,build_data.py,sync_to_repo.sh} "$REPO/"
+cp "$HERE"/{index.html,data.json,atoms.json,build_data.py,sync_to_repo.sh,README.md} "$REPO/"
 touch "$REPO/.nojekyll"
 
 cd "$REPO"
