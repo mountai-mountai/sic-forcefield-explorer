@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Si–C force-field explorer</title>
+<meta name="claude:search" content="An interactive walkthrough of a force-field study of silicon atoms in graphene, built from 50 electron-microscope frames. Play the frames with detected atoms, bonds, site labels and silicon tracks; explore the fitted Si–C and C–C interaction curves, the buckled Si structure, a live noise model, the validation scorecard, environments, hop dynamics and a parameter stress test. Dark, microscope-style data explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0e12;--panel:#131820;--panel2:#1a212b;--line:#283242;--ink:#e9edf2;--mute:#9aa6b4;--mace:#338ced;--ters:#e76624;--vff:#00a888;--si:#ff5a87;--c:#7fb8ff;--good:#3fbf6f;--bad:#ff6b6b;--warn:#e0b44a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,3vw,36px);font-weight:600;max-width:28ch}
+h3{font-size:18px;font-weight:600}
+p{margin:0 0 .9em;max-width:68ch}
+a{color:var(--c)}
+code{font-size:.88em;background:var(--panel2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+.lead{color:var(--mute);font-size:17px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(16px,3vw,40px);align-items:start}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fig{background:var(--panel2);border-radius:10px;padding:12px 14px}
+.fig b{display:block;font:600 26px/1.1 Sora,Inter,sans-serif}
+.fig span{font-size:13px;color:var(--mute)}
+.fig.bad b{color:var(--bad)}.fig.good b{color:var(--good)}
+nav.steps{position:relative;z-index:5;background:rgba(11,14,18,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+@media(min-width:900px){nav.steps{position:sticky;top:0}}
+nav.steps .scroll{display:flex;gap:4px;padding:8px max(4vw,16px);max-width:1320px;margin:0 auto}
+nav.steps a{flex:none;color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:14px;white-space:nowrap}
+nav.steps a:hover,nav.steps a:focus-visible{color:var(--ink);background:var(--panel2)}
+nav.steps a.on{color:var(--ink);background:var(--panel2);box-shadow:inset 0 -2px 0 var(--c)}
+.scroll{overflow-x:auto}
+button,select,.chip{font:inherit;font-size:15px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover,.chip:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible,.chip:focus-visible,summary:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+button.on,.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--ink);color:var(--bg)}
+label.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:15px}
+label.tog input{width:18px;height:18px;accent-color:var(--c)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
+.viewer{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:1;touch-action:none;cursor:grab}
+.viewer canvas{width:100%;height:100%;display:block}
+.viewer .hud{position:absolute;left:10px;top:10px;font-size:13px;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none}
+.viewer .bar{position:absolute;right:10px;bottom:10px;font-size:13px;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none;display:flex;align-items:center;gap:8px}
+.viewer .bar i{display:block;height:3px;background:#fff}
+.tour{border-left:3px solid var(--c);padding:4px 0 4px 14px;margin:6px 0 12px;min-height:7.5em}
+.tour h3{margin-bottom:.3em}
+input[type=range]{width:100%;accent-color:var(--c);min-height:28px}
+.slider{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:4px 0}
+.slider output{text-align:end;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--mute);font:12px Inter,sans-serif}
+.axis path,.axis line{stroke:var(--line)}
+.axis text{fill:var(--mute)}
+.gridl line{stroke:var(--line);stroke-opacity:.5}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;max-width:280px;opacity:0;transition:opacity .1s}
+#tip b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+details{border-top:1px solid var(--line)}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:12px 4px;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";}
+details>div{padding:0 4px 14px;color:var(--mute);font-size:15px}
+.more summary{display:block;color:var(--c)}
+.badge{font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
+.badge.ok{color:var(--good)}.badge.no{color:var(--bad)}.badge.mid{color:var(--warn)}.badge.na{color:var(--mute)}
+.hbar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.hbar .t{background:var(--panel);border-radius:4px;height:22px;position:relative;overflow:visible}
+.hbar .f{height:100%;border-radius:0 4px 4px 0;background:var(--ink)}
+.hbar .m{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--mace)}
+.hbar output{text-align:end;font-variant-numeric:tabular-nums}
+.stack{display:flex;height:34px;border-radius:6px;overflow:hidden;gap:2px;margin:6px 0}
+.stack div{display:flex;align-items:center;justify-content:center;font-size:13px;color:#05070a;font-weight:600;white-space:nowrap;overflow:hidden}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:18px 0 0}
+.pipe a{display:block;text-decoration:none;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:44px}
+.pipe a:hover{border-color:var(--c)}
+.pipe small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.who{font-size:13px;color:var(--mute);margin-left:6px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
+footer{color:var(--mute);font-size:13px}
+#loading{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <div class="viewer" id="viewer"><canvas id="cv" aria-label="STEM frame with detected atoms"></canvas><div class="hud" id="hud">Loading frames…</div><div class="bar"><i id="scalebar"></i><span id="scaletxt">1 nm</span></div></div>
+   <div class="row">
+    <button id="play" aria-label="Play frames">▶ Play</button>
+    <input type="range" id="frame" min="0" max="49" value="0" aria-label="Frame" style="flex:1;min-width:140px">
+    <span id="fno" class="mute small" style="width:5.5em;text-align:end">frame 1/50</span>
+   </div>
+   <div class="row">
+    <label class="tog"><input type="checkbox" id="oAtoms"> Atoms</label>
+    <label class="tog"><input type="checkbox" id="oBonds"> Bonds</label>
+    <label class="tog"><input type="checkbox" id="oLabels"> Si sites</label>
+    <label class="tog"><input type="checkbox" id="oTracks"> Si tracks</label>
+    <div class="seg" role="group" aria-label="Zoom"><button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="4">4×</button></div>
+   </div>
+  </div>
+  <div>
+   <h1>MACE gets the projected Si–C bond right but not the strain around Si</h1>
+   <p class="lead">Fifty electron-microscope frames of silicon atoms in graphene, tested against simulated interaction laws. Use the tour, then scroll through each stage.</p>
+   <div class="tour" id="tour" aria-live="polite"><h3 id="tourT"></h3><p id="tourP" class="mute"></p></div>
+   <div class="row"><button id="tPrev">← Back</button><button id="tNext">Next →</button><span id="tStep" class="mute small"></span></div>
+   <div class="figs">
+    <div class="fig"><b>1.804 Å</b><span>Si–C rest length (MACE); DFT 1.762</span></div>
+    <div class="fig"><b>17.5 eV/Å²</b><span>Si–C stiffness, about half of C–C</span></div>
+    <div class="fig good"><b>1.591 vs 1.601</b><span>Projected Si–C: MACE vs STEM, inside the interval ✓</span></div>
+    <div class="fig bad"><b>−3.1% vs +2.8%</b><span>C–C strain next to Si: MACE vs STEM ✗</span></div>
+   </div>
+   <p class="note" id="loading">Hover any atom for its neighbours and bond lengths. Lengths are scaled so bulk C–C = 1.42 Å.</p>
+  </div>
+ </div>
+</header>
+
+<nav class="steps" aria-label="Sections"><div class="scroll" id="navs">
+ <a href="#precision">Precision</a><a href="#law">Interaction law</a><a href="#projection">Projection</a><a href="#model">Noise model</a><a href="#scorecard">Scorecard</a><a href="#environments">Environments</a><a href="#dynamics">Dynamics</a><a href="#stress">Stress test</a><a href="#verdict">Verdict</a>
+</div></nav>
+
+<section class="band" id="process">
+ <div class="wrap">
+  <h2>How the study fits together</h2>
+  <p class="lead">Three roles split the work. Geometry measured what the frames can and can't say. Simulation built the laws and ran them through the same measurement. Modelling stress-tested whether any reasonable force constants could explain the misses.</p>
+  <div class="pipe" id="pipe"></div>
+ </div>
+</section>
+
+<section class="band alt" id="precision">
+ <div class="wrap grid2">
+  <div>
+   <h2>The frames fix positions to about 0.05 Å, not stiffness</h2>
+   <p>Each frame takes about 33 s, while bonds vibrate about 10¹³ times a second. So every detected centre is a time average. Its scatter is localisation error plus fixed disorder, not thermal motion, and can't be turned into a spring constant.</p>
+   <p>Comparing the same bond in consecutive frames separates the two: fixed structure cancels, and what's left is twice the noise variance.</p>
+   <div class="figs" id="precFigs"></div>
+   <h3>Detector snaps centres to the pixel grid</h3>
+   <div id="lockBars"></div>
+   <p class="note">Share of coordinates within ±0.05 px of a whole or half pixel. A uniform spread gives 20%.</p>
+  </div>
+  <div class="card">
+   <h3>Bond-length noise versus frame gap</h3>
+   <div class="row"><div class="seg" id="lagCoords"><button data-v="supplied" class="on">Supplied centres</button><button data-v="refit">Image-only refit</button></div></div>
+   <div class="legend" id="lagLeg"></div>
+   <svg id="lagChart" height="300"></svg>
+   <p class="note">Flat lines mean the noise is the same at every gap, so it's measurement error rather than drift. The dashed line is the best any detector could do on these images (bond level, carbon). Source: <code>roleA_geometry/results/a2_noise_by_lag.csv</code></p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="law">
+ <div class="wrap grid2">
+  <div>
+   <h2>The Si–C bond is about half as stiff as C–C</h2>
+   <p>MACE-MP-0 relaxes each structure; one bond is then stretched or squeezed while everything else relaxes, and a Morse curve is fitted to the energy. Points are the scan, lines are the fit.</p>
+   <div class="row">
+    <div class="seg" id="lawQ"><button data-v="U" class="on">Energy U(r)</button><button data-v="F">Force F(r)</button></div>
+    <label class="tog"><input type="checkbox" id="lawT"> Tersoff</label>
+   </div>
+   <div class="figs" id="lawFigs"></div>
+   <details class="more"><summary>Literature check (DFT and experiment)</summary><div><div class="scroll"><table id="litTab" style="width:100%;border-collapse:collapse;font-size:14px"></table></div><p class="note">Source: <code>roleC_simulation/results/step5_comparison.csv</code></p></div></details>
+  </div>
+  <div class="card">
+   <div class="legend"><span><i class="sw" style="background:var(--mace)"></i>MACE</span><span id="tLeg" hidden><i class="sw" style="background:var(--ters)"></i>Tersoff</span><span>solid Si–C · dashed C–C</span></div>
+   <svg id="lawChart" height="340"></svg>
+   <p class="note">Hover the chart for U and F at any length. MACE's absolute stiffness is about 21% soft (graphene modulus 267 vs 342 N/m), so ratios are more reliable than eV/Å². Source: <code>roleC_simulation/results/step4_morse.csv</code>, <code>step4_scans.csv</code></p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="projection">
+ <div class="wrap grid2">
+  <div class="card">
+   <div class="row"><div class="seg" id="strM"><button data-v="mace" class="on">MACE</button><button data-v="tersoff">Tersoff</button><button data-v="vff">VFF matched to STEM</button></div></div>
+   <svg id="strChart" height="340" aria-label="Si-C3 structure"></svg>
+   <div class="slider"><label for="tilt">View angle</label><input type="range" id="tilt" min="0" max="90" value="62"><output id="tiltO">62°</output></div>
+   <p class="note">Drag the slider from top view (0°, what the microscope sees) to side view (90°). Source: <code>roleC_simulation/results/relaxed/*_SiC3.extxyz</code></p>
+  </div>
+  <div>
+   <h2>Si pops out of the sheet, so the microscope sees a shorter bond</h2>
+   <p>Silicon is too big for a carbon site and sits above the plane. Viewed from above, each tilted Si–C bond looks shorter than it is: √(3D² − height²).</p>
+   <dl class="kv" id="strKv"></dl>
+   <p class="note" id="strNote"></p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="model">
+ <div class="wrap">
+  <h2>Measured noise explains the bond lengths, not the angles</h2>
+  <p class="lead">Put a simulated Si‑C₃ site through measurement noise and fixed disorder, then compare with the 261 three-fold Si sites in the frames. Move the sliders; the grey bars are the data.</p>
+  <div class="grid2">
+   <div>
+    <div class="row"><div class="seg" id="omM"><button data-v="mace" class="on">MACE</button><button data-v="tersoff">Tersoff</button><button data-v="vff">VFF</button></div></div>
+    <div class="row" id="omPre"><button data-p="meas" class="on">Measured noise + disorder</button><button data-p="noise">Noise only</button><button data-p="refit">Image-only refit</button><button data-p="zero">Perfect detector</button></div>
+    <div class="slider"><label for="sC">C noise σ</label><input type="range" id="sC" min="0" max="0.16" step="0.001"><output id="sCo"></output></div>
+    <div class="slider"><label for="sSi">Si noise σ</label><input type="range" id="sSi" min="0" max="0.2" step="0.001"><output id="sSio"></output></div>
+    <div class="slider"><label for="dC">C disorder</label><input type="range" id="dC" min="0" max="0.12" step="0.001"><output id="dCo"></output></div>
+    <div class="slider"><label for="dSi">Si disorder</label><input type="range" id="dSi" min="0" max="0.25" step="0.001"><output id="dSio"></output></div>
+    <div class="figs" id="omFigs"></div>
+    <p class="note">Per-axis σ in Å. A simplified single-site version of Role C's Step 6M (no thermal motion, no sheet); the official Step 6M numbers are in the scorecard. Measured inputs: <code>roleC_simulation/results/step6_measured_inputs.csv</code></p>
+   </div>
+   <div class="card">
+    <h3>Projected Si–C length</h3><svg id="omL" height="200"></svg>
+    <h3 style="margin-top:14px">C–Si–C angle</h3><svg id="omA" height="200"></svg>
+    <div class="legend"><span><i class="sw" style="background:#5d6878;border-radius:2px"></i>STEM data (261 sites)</span><span><i class="sw" id="omSw" style="background:var(--mace)"></i><span id="omLeg">MACE simulated</span></span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="scorecard">
+ <div class="wrap">
+  <h2>Bond lengths pass; angle spread and strain next to Si fail</h2>
+  <div class="grid2">
+   <div class="card">
+    <h3>Data vs models, measured noise and disorder</h3>
+    <div class="row"><div class="seg" id="scQ"><button data-v="median" class="on">Median</button><button data-v="spread">Spread</button></div><div class="seg" id="scC"><button data-v="supplied" class="on">Supplied</button><button data-v="refit">Refit</button></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--ink);border-radius:2px"></i>STEM</span><span><i class="sw" style="background:var(--mace)"></i>MACE</span><span><i class="sw" style="background:var(--ters)"></i>Tersoff</span></div>
+    <svg id="scChart" height="330"></svg>
+    <p class="note">Each row has its own scale. Bulk C–C median is 1.42 Å for all three by construction (that's the length calibration). Source: <code>roleC_simulation/results/step6_measured_comparison.csv</code></p>
+   </div>
+   <div class="card">
+    <h3>C–C strain in shells around Si</h3>
+    <div class="row"><div class="seg" id="shC"><button data-v="supplied" class="on">Supplied centres</button><button data-v="refit">Image-only refit</button></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--ink);border-radius:2px"></i>STEM, 95% interval</span><span><i class="sw" style="background:var(--mace)"></i>MACE</span><span><i class="sw" style="background:var(--ters)"></i>Tersoff</span></div>
+    <svg id="shChart" height="290"></svg>
+    <p class="note">Shell 1 is the C–C bonds touching Si's neighbours. Both models compress it; the frames show it stretched. Source: <code>roleC_simulation/results/step6_measured_shells.csv</code></p>
+   </div>
+  </div>
+  <h3 style="margin-top:28px">Every validation row</h3>
+  <div class="row" id="vFilt"><button data-f="all" class="on">All</button><button data-f="ok">Holds</button><button data-f="no">Fails</button><button data-f="mid">Partial or reference</button></div>
+  <div id="vRows"></div>
+  <p class="note">From the validation table in <code>SUBMISSION.md</code>. Open a row for method and source.</p>
+ </div>
+</section>
+
+<section class="band" id="environments">
+ <div class="wrap grid2">
+  <div>
+   <h2>Cleaner sites close half the angle gap; 5.6° stays unexplained</h2>
+   <p>Si sites were labelled by surroundings: near holes, in 3- or 4-membered rings, at edges. Removing the messy ones narrows the C–Si–C angle spread from 21.5° toward the 10.4° MACE predicts, but not all the way.</p>
+   <div id="gapBars"></div>
+   <p class="note">The blue mark is MACE's 10.4° with measured noise. Source: <code>roleC_simulation/results/step6_labels_gap.csv</code></p>
+  </div>
+  <div class="card">
+   <h3>Projected Si–C by site type</h3>
+   <div class="legend"><span><i class="sw" style="background:var(--ink);border-radius:2px"></i>STEM, 95% interval</span><span><i class="sw" style="background:var(--mace)"></i>MACE</span><span><i class="sw" style="background:var(--ters)"></i>Tersoff</span></div>
+   <svg id="labChart" height="300"></svg>
+   <p class="note">Edge rows have 11–15 sites and are indicative only. Source: <code>roleC_simulation/results/step6_labels_comparison.csv</code></p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="dynamics">
+ <div class="wrap grid2">
+  <div>
+   <h2>Si near holes hops about twice as often as Si in clean lattice</h2>
+   <p>Linking each Si to the nearest Si in the next frame gives a step. Most stay put; some jump about one lattice spacing; the rest move further or can't be linked reliably.</p>
+   <div class="row"><span class="mute small">Linking radius</span><div class="seg" id="dyR"><button data-v="1.5">1.5 Å</button><button data-v="2.5" class="on">2.5 Å</button><button data-v="3.5">3.5 Å</button></div></div>
+   <div class="stack" id="dyStack"></div>
+   <div class="legend"><span><i class="sw" style="background:#cfd6df;border-radius:2px"></i>Stay</span><span><i class="sw" style="background:var(--vff);border-radius:2px"></i>Hop</span><span><i class="sw" style="background:#5d6878;border-radius:2px"></i>Longer</span></div>
+   <h3 style="margin-top:18px">Hop share by surroundings</h3>
+   <div id="dyEnv"></div>
+   <p class="note">The hop share depends on the linking radius (11% at 1.5 Å, 18% at 2.5 Å), so quote it with the radius. Near-hole vs interior difference at 2.5 Å: +11 points [2.5, 21]. Source: <code>roleA_geometry/results/a4_rates.csv</code></p>
+  </div>
+  <div class="card">
+   <h3>Step lengths between frames</h3>
+   <svg id="dyHist" height="300"></svg>
+   <p class="note">Dashed lines mark lattice hop distances (1.42, 2.46, 2.84 Å). Only a mild excess sits near them, on top of a broad 0.5–1.1 Å continuum, so hops are only partly confirmed. Source: <code>roleA_geometry/results/a4_events.csv</code> (2.5 Å linking)</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="stress">
+ <div class="wrap">
+  <h2>No reasonable force constants make the strain next to Si positive</h2>
+  <p class="lead">Role B fitted a small force field to MACE, then varied every stiffness by ±50% and the Si–C length by ±0.1 Å: 125 versions, each run through the same measurement model.</p>
+  <div class="grid2">
+   <div class="card">
+    <div class="row"><div class="seg" id="bY"><button data-v="shell1_strain_pct" class="on">Shell-1 strain</button><button data-v="CSiC_spread">C–Si–C spread</button></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--vff)"></i>Matches clean Si–C length</span><span><i class="sw" style="background:#5d6878"></i>Doesn't</span><span>dashed: STEM value</span></div>
+    <svg id="bChart" height="320"></svg>
+    <p class="note">Shaded band: clean-site projected Si–C, 1.569–1.594 Å. Source: <code>roleB_model/results/falsification_raw.csv</code></p>
+   </div>
+   <div>
+    <div class="figs">
+     <div class="fig bad"><b>−2.15%</b><span>Highest shell-1 strain among versions that match the Si–C length; STEM +2.8%</span></div>
+     <div class="fig bad"><b>11.2°</b><span>Widest C–Si–C spread any version reaches; clean STEM 16.0°</span></div>
+     <div class="fig"><b>1.655 Å</b><span>3D bond the force field needs to match STEM; DFT 1.762</span></div>
+    </div>
+    <p>So the strain sign and the angle spread are unlikely to be interaction-law errors. More likely causes are how centres are found next to the bright Si and mixed local environments.</p>
+    <details class="more"><summary>Why 1.655 Å isn't a measured bond length</summary><div><p>The projected length mixes bond length and buckling. This force field buckles too little (Si 0.69 Å above its neighbours vs MACE 0.85 Å), so it had to shorten the bond to match the frames. MACE matches without any change.</p><svg id="dgChart" height="260"></svg><p class="note">Each line is one angle-to-bond stiffness ratio; shaded band is the clean-site target. Source: <code>roleB_model/results/r0_degeneracy.csv</code></p></div></details>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="verdict">
+ <div class="wrap split">
+  <div>
+   <h2>What holds</h2>
+   <p>MACE Morse law: Si–C r₀ 1.804 Å, k 17.5 eV/Å²; C–C r₀ 1.428 Å, k 33.0 eV/Å². Projected Si–C length (all three-fold and clean sites), carbon bond and angle spreads, and the armchair-pentagon edge length fall inside the data with measured noise.</p>
+  </div>
+  <div>
+   <h2>What fails</h2>
+   <p>C–C strain next to Si has the wrong sign. The C–Si–C angle spread is too narrow by 5.6° on clean sites. Image-only centres push the Si–C median above MACE. The absolute stiffness scale is about 21% soft.</p>
+  </div>
+  <div>
+   <h2>Where to look</h2>
+   <p>Full argument in <code>SUBMISSION.md</code>, narrative in <code>roleC_simulation/WRITEUP.md</code>, records in each role's <code>NOTES.md</code>. Every chart here reads saved results; rebuild with <code>explorer/build_data.py</code>.</p>
+  </div>
+ </div>
+</section>
+<footer class="band"><div class="wrap">STEM data: 50 HAADF frames of Si-doped graphene (Valleti, Ziatdinov &amp; Kalinin, Sci. Adv. 2021). Distances are C–C-normalised (bulk C–C median = 1.42 Å).</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL={mace:'var(--mace)',tersoff:'var(--ters)',vff:'var(--vff)',data:'var(--ink)'};
+const NAME={mace:'MACE',tersoff:'Tersoff',vff:'VFF'};
+const tip=$('tip');
+function showTip(html,e){tip.innerHTML=html;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px'}
+function hideTip(){tip.style.opacity=0}
+addEventListener('scroll',hideTip,{passive:true});
+function seg(id,fn){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v??b.dataset.p??b.dataset.f??b.dataset.z)})}
+function onVal(id){const b=$(id).querySelector('button.on');return b.dataset.v}
+const charts=[];
+function chart(svgId,draw){const svg=$(svgId);const f=()=>{const w=svg.clientWidth;if(w)draw(d3.select(svg).attr('viewBox',null),w,+svg.getAttribute('height'))};charts.push(f);return f}
+const ro=new ResizeObserver(()=>charts.forEach(f=>f()));
+function axes(g,x,y,w,h,m,xl,yl,xt,yt){
+ g.append('g').attr('class','gridl').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(yt||5).tickSize(-(w-m.l-m.r)).tickFormat('')).call(s=>s.select('.domain').remove());
+ g.append('g').attr('class','axis').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(xt||Math.max(3,Math.floor((w-m.l-m.r)/80))));
+ g.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(yt||5));
+ if(xl)g.append('text').attr('x',(w+m.l-m.r)/2).attr('y',h-4).attr('text-anchor','middle').text(xl);
+ if(yl)g.append('text').attr('transform',`translate(10,${(h-m.b+m.t)/2}) rotate(-90)`).attr('text-anchor','middle').text(yl);
+}
+const fmt=(v,n=3)=>v==null?'–':(+v).toFixed(n);
+const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):NaN};
+const rstd=a=>{const m=median(a);return 1.4826*median(a.map(v=>Math.abs(v-m)))};
+
+/* ---------- pipeline ---------- */
+const PIPE=[['#precision','Precision','Role A · noise per atom'],['#law','Interaction law','Role C · MACE & Tersoff scans'],['#projection','Projection','Role C · buckled Si‑C₃'],['#model','Noise model','Role C · measured noise'],['#scorecard','Scorecard','Every prediction vs data'],['#environments','Environments','Role A · site labels'],['#dynamics','Dynamics','Role A · Si hops'],['#stress','Stress test','Role B · 125 force fields']];
+$('pipe').innerHTML=PIPE.map(p=>`<a href="${p[0]}">${p[1]}<small>${p[2]}</small></a>`).join('');
+const navLinks=[...document.querySelectorAll('#navs a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){navLinks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}})},{rootMargin:'-40% 0px -55% 0px'});
+navLinks.forEach(a=>{const s=document.querySelector(a.getAttribute('href'));if(s)io.observe(s)});
+
+/* ---------- viewer ---------- */
+const V={f:0,z:1,cx:256,cy:256,atoms:null,imgs:[],bonds:null,play:false,hover:-1,o:{atoms:false,bonds:false,labels:false,tracks:false}};
+const cv=$('cv'),ctx=cv.getContext('2d');
+const LABCOL={far:'#ff5a87',Si_cluster:'#e0b44a',bulk_SiC3:'#ff5a87',edge_zigzag:'#00a888',edge_armchair_pentagon:'#33d6c0',edge_armchair_hexagon:'#33d6c0',near_amorphous:'#b48cff',other:'#ff9db8'};
+const LABNAME={Si_cluster:'Si cluster',bulk_SiC3:'clean Si‑C₃',edge_zigzag:'zigzag edge',edge_armchair_pentagon:'armchair-pentagon edge',edge_armchair_hexagon:'armchair-hexagon edge',near_amorphous:'near amorphous patch',other:'other Si site',C:'carbon'};
+function sizeCv(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);drawV()}
+const view=()=>{const W=cv.width,s=W/512*V.z;return{s,ox:W/2-V.cx*s,oy:W/2-V.cy*s}};
+function frameAtoms(fi){const F=V.atoms.frames[fi];if(F._p)return F;const n=F.rc.length/2,p=new Float32Array(n*2);for(let i=0;i<n*2;i++)p[i]=F.rc[i]/10;const si=new Uint8Array(n);F.si.forEach(i=>si[i]=1);F._p=p;F._si=si;F._n=n;
+ const cell=14,grid=new Map();for(let i=0;i<n;i++){const k=Math.floor(p[2*i]/cell)*1000+Math.floor(p[2*i+1]/cell);(grid.get(k)||grid.set(k,[]).get(k)).push(i)}F._g=grid;
+ const sc=V.atoms.scale_A_per_px,b=[],nb=Array.from({length:n},()=>[]);
+ for(let i=0;i<n;i++){const r=Math.floor(p[2*i]/cell),c=Math.floor(p[2*i+1]/cell);for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const L=grid.get((r+dr)*1000+c+dc);if(!L)continue;for(const j of L){if(j<=i)continue;const d=Math.hypot(p[2*i]-p[2*j],p[2*i+1]-p[2*j+1])*sc;const ns=si[i]+si[j];const cut=ns===0?1.9:ns===1?2.15:2.6;if(d<cut){b.push(i,j);nb[i].push([j,d]);nb[j].push([i,d])}}}}
+ F._b=b;F._nb=nb;return F}
+function drawV(){const W=cv.width;ctx.fillStyle='#000';ctx.fillRect(0,0,W,W);if(!V.atoms)return;const {s,ox,oy}=view();const img=V.imgs[V.f];if(img&&img.complete)ctx.drawImage(img,ox,oy,512*s,512*s);
+ const F=frameAtoms(V.f),p=F._p,si=F._si,d=devicePixelRatio||1;
+ if(V.o.bonds){ctx.lineWidth=1.2*d;ctx.strokeStyle='rgba(127,184,255,.55)';ctx.beginPath();for(let k=0;k<F._b.length;k+=2){const i=F._b[k],j=F._b[k+1];if(si[i]||si[j])continue;ctx.moveTo(ox+p[2*i+1]*s,oy+p[2*i]*s);ctx.lineTo(ox+p[2*j+1]*s,oy+p[2*j]*s)}ctx.stroke();ctx.strokeStyle='rgba(255,90,135,.85)';ctx.lineWidth=1.6*d;ctx.beginPath();for(let k=0;k<F._b.length;k+=2){const i=F._b[k],j=F._b[k+1];if(!(si[i]||si[j]))continue;ctx.moveTo(ox+p[2*i+1]*s,oy+p[2*i]*s);ctx.lineTo(ox+p[2*j+1]*s,oy+p[2*j]*s)}ctx.stroke()}
+ if(V.o.atoms){const r=Math.max(1.2,.9*s);ctx.fillStyle='rgba(127,184,255,.8)';ctx.beginPath();for(let i=0;i<F._n;i++){if(si[i])continue;const x=ox+p[2*i+1]*s,y=oy+p[2*i]*s;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7)}ctx.fill();}
+ if(V.o.atoms||V.o.labels){for(const i of F.si){const x=ox+p[2*i+1]*s,y=oy+p[2*i]*s;const lab=V.atoms.labels[F.lab[i]];ctx.beginPath();ctx.arc(x,y,Math.max(3*d,2.2*s),0,7);if(V.o.labels){ctx.fillStyle=LABCOL[lab]||'#ff5a87';ctx.fill();ctx.lineWidth=1.5*d;ctx.strokeStyle='#000';ctx.stroke()}else{ctx.lineWidth=2*d;ctx.strokeStyle='#ff5a87';ctx.stroke()}}}
+ if(V.o.tracks){const T=V.trackBy;ctx.lineWidth=2*d;for(const id in T){const pts=T[id].filter(q=>q.frame<=V.f&&q.frame>=V.f-8);if(pts.length<1)continue;ctx.strokeStyle='rgba(0,168,136,.9)';ctx.beginPath();pts.forEach((q,k)=>{const x=ox+q.col*s,y=oy+q.row*s;k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();const q=pts[pts.length-1];if(q.frame===V.f){ctx.fillStyle='#00a888';ctx.beginPath();ctx.arc(ox+q.col*s,oy+q.row*s,3*d,0,7);ctx.fill()}}}
+ if(V.hover>=0){const i=V.hover,x=ox+p[2*i+1]*s,y=oy+p[2*i]*s;ctx.strokeStyle='#fff';ctx.lineWidth=2*d;ctx.beginPath();ctx.arc(x,y,Math.max(5*d,3*s),0,7);ctx.stroke();for(const [j] of F._nb[i]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ox+p[2*j+1]*s,oy+p[2*j]*s);ctx.stroke()}}
+ $('hud').textContent=`Frame ${V.f+1} · ${F._n-F.si.length} C · ${F.si.length} Si`;
+ const nm=10/V.atoms.scale_A_per_px*s/(devicePixelRatio||1);$('scalebar').style.width=nm+'px';
+}
+function setF(f){V.f=(f+50)%50;$('frame').value=V.f;$('fno').textContent=`frame ${V.f+1}/50`;drawV()}
+$('frame').addEventListener('input',e=>setF(+e.target.value));
+let timer=null;function setPlay(on){V.play=on;$('play').textContent=on?'❚❚ Pause':'▶ Play';clearInterval(timer);if(on)timer=setInterval(()=>setF(V.f+1),350)}
+$('play').addEventListener('click',()=>setPlay(!V.play));
+['atoms','bonds','labels','tracks'].forEach(k=>{const el=$('o'+k[0].toUpperCase()+k.slice(1));el.addEventListener('change',()=>{V.o[k]=el.checked;drawV()})});
+function setZ(z,cx,cy){V.z=+z;if(cx!=null){V.cx=cx;V.cy=cy}const h=256/V.z;V.cx=Math.min(512-h,Math.max(h,V.cx));V.cy=Math.min(512-h,Math.max(h,V.cy));document.querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z===V.z));drawV()}
+const seg2=document.querySelector('.seg[aria-label=Zoom]');seg2.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setZ(b.dataset.z)});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:V.cx,cy:V.cy};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(drag&&V.z>1){const {s}=view();V.cx=drag.cx-(e.clientX-drag.x)*d/s;V.cy=drag.cy-(e.clientY-drag.y)*d/s;setZ(V.z);return}
+ if(!V.atoms)return;const {s,ox,oy}=view();const col=((e.clientX-r.left)*d-ox)/s,row=((e.clientY-r.top)*d-oy)/s;const F=frameAtoms(V.f),p=F._p;let best=-1,bd=4.5;const cell=14,rr=Math.floor(row/cell),cc=Math.floor(col/cell);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=F._g.get((rr+a)*1000+cc+b);if(!L)continue;for(const i of L){const dd=Math.hypot(p[2*i]-row,p[2*i+1]-col);if(dd<bd){bd=dd;best=i}}}
+ if(best!==V.hover){V.hover=best;drawV()}
+ if(best<0){hideTip();return}
+ const isSi=F._si[best],lab=V.atoms.labels[F.lab[best]]??'';const nbs=F._nb[best].slice().sort((a,b)=>a[1]-b[1]);
+ const tr=isSi?V.atoms.tracks.find(t=>t.frame===V.f&&Math.abs(t.row-p[2*best])<1.5&&Math.abs(t.col-p[2*best+1])<1.5):null;
+ showTip(`<b>${isSi?'Silicon':'Carbon'}</b>${isSi&&lab?' · '+esc(LABNAME[lab]||lab):''}<br>${nbs.length} neighbour${nbs.length===1?'':'s'}${nbs.length?': '+nbs.map(([j,dd])=>`${F._si[j]?'Si':'C'} ${dd.toFixed(2)} Å`).join(', '):''}${tr?`<br>Track ${tr.track_id} · ${esc(tr.env.replace('_',' '))}`:''}`,e)});
+cv.addEventListener('pointerleave',()=>{hideTip();if(V.hover>=0){V.hover=-1;drawV()}});
+cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;const {s,ox,oy}=view();setZ(V.z>=4?1:V.z*2,((e.clientX-r.left)*d-ox)/s,((e.clientY-r.top)*d-oy)/s)});
+new ResizeObserver(sizeCv).observe(cv);
+
+const TOUR=[
+ ['A raw frame','One of 50 HAADF frames. Brightness scales with atomic number, so the 14 to 29 silicon atoms per frame glow far brighter than carbon (Z = 6). Each frame took about 33 s.',{},1],
+ ['Detected atoms','A neural network found 1,300 to 2,000 carbon centres (blue) and the silicon (pink rings) in every frame. These centres are the raw data for everything that follows.',{atoms:1},1],
+ ['The bond graph','Atoms closer than a cutoff are bonded: 1.90 Å for C–C, 2.15 Å for Si–C. Zoomed in, the Si–C bonds (pink) are what the interaction law has to explain. Hover an atom to see its bond lengths.',{atoms:1,bonds:1},2],
+ ['Silicon environments','Each Si is labelled by its surroundings: clean lattice, near holes or amorphous patches, at edges, or in clusters. The cleanest sites give the fairest test of the law.',{labels:1},1],
+ ['Silicon on the move','Si atoms hop between frames, driven by the electron beam. Tracks show the last eight frames for each Si. Press Play.',{tracks:1,labels:1},1],
+ ['Now scroll down','Each stage below is one step of the analysis: how precise the positions are, the simulated law, how it projects, and where it passes or fails.',{atoms:1,labels:1},1]];
+let ts=0;function tour(i){ts=Math.max(0,Math.min(TOUR.length-1,i));const [t,p,o,z]=TOUR[ts];$('tourT').textContent=t;$('tourP').textContent=p;$('tStep').textContent=`${ts+1} of ${TOUR.length}`;
+ ['atoms','bonds','labels','tracks'].forEach(k=>{V.o[k]=!!o[k];$('o'+k[0].toUpperCase()+k.slice(1)).checked=!!o[k]});
+ if(z>1&&V.atoms){const F=frameAtoms(V.f),i0=F.si.find(i=>V.atoms.labels[F.lab[i]]==='other')??F.si[0];setZ(z,F._p[2*i0+1],F._p[2*i0])}else setZ(1,256,256);
+ if(ts===4&&!V.play)setPlay(true);if(ts!==4&&V.play)setPlay(false);
+ $('tPrev').disabled=ts===0;$('tNext').textContent=ts===TOUR.length-1?'Go to Precision ↓':'Next →'}
+$('tPrev').addEventListener('click',()=>tour(ts-1));
+$('tNext').addEventListener('click',()=>{if(ts===TOUR.length-1)location.hash='#precision';else tour(ts+1)});
+tour(0);
+
+/* ---------- data-driven sections ---------- */
+let D;
+function initData(){
+ /* precision */
+ const S=D.noise.summary,g=q=>S.find(r=>r.coords==='supplied'&&r.quantity===q),gr=q=>S.find(r=>r.coords==='refit'&&r.quantity===q),I=D.noise.image;
+ const ic=I.find(r=>r.species==='C'),is=I.find(r=>r.species==='Si');
+ $('precFigs').innerHTML=[[fmt(g('sigma_C').value,3)+' Å','Carbon noise, supplied centres'],[fmt(g('sigma_Si').value,3)+' Å','Silicon noise, supplied centres'],[fmt(ic.crlb_per_axis_A_approx,3)+' Å','Best possible for one carbon from the image (SNR '+fmt(ic.peak_snr,1)+')'],[fmt(gr('sigma_C').value,3)+' Å','Carbon noise when refit from pixels alone']].map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
+ const L=D.noise.locking.filter(r=>r.coords==='supplied').concat(D.noise.locking.filter(r=>r.coords==='refit'));
+ $('lockBars').innerHTML=L.map(r=>`<div class="hbar"><span>${r.species==='C'?'Carbon':'Silicon'}, ${r.coords}</span><div class="t"><div class="f" style="width:${r.frac_near_0_or_half/0.4*100}%;background:${r.coords==='supplied'?'var(--warn)':'var(--ink)'}"></div><div class="m" style="left:${0.2/0.4*100}%;background:var(--mute)"></div></div><output>${(r.frac_near_0_or_half*100).toFixed(0)}%</output></div>`).join('');
+ const LAGC=[['bulk C–C','var(--c)'],['Si–C 3-fold','var(--si)'],['Si–C 2-fold','var(--warn)']];
+ $('lagLeg').innerHTML=LAGC.map(([n,c])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join('')+'<span>dashed: image limit</span>';
+ const lagDraw=chart('lagChart',(svg,w,h)=>{svg.selectAll('*').remove();const co=onVal('lagCoords');const m={l:60,r:12,t:10,b:34};const rows=D.noise.by_lag.filter(r=>r.coords===co&&LAGC.some(c=>c[0]===r.cls));
+  const x=d3.scaleLinear([0,10.5],[m.l,w-m.r]),y=d3.scaleLinear([0,0.3],[h-m.b,m.t]);axes(svg,x,y,w,h,m,'Frame gap','Bond noise σ (Å)');
+  const crlb=ic.crlb_per_axis_A_approx*Math.SQRT2;svg.append('line').attr('x1',m.l).attr('x2',w-m.r).attr('y1',y(crlb)).attr('y2',y(crlb)).attr('stroke','var(--mute)').attr('stroke-dasharray','5 4');
+  svg.append('text').attr('x',w-m.r).attr('y',y(crlb)-6).attr('text-anchor','end').text('image limit, C–C');
+  LAGC.forEach(([cls,c])=>{const R=rows.filter(r=>r.cls===cls).sort((a,b)=>a.lag-b.lag);if(!R.length)return;
+   svg.append('path').attr('d',d3.area().x(r=>x(r.lag)).y0(r=>y(r.noise_bond_std_lo??r.noise_bond_std)).y1(r=>y(r.noise_bond_std_hi??r.noise_bond_std))(R)).attr('fill',c).attr('opacity',.15);
+   svg.append('path').attr('d',d3.line().x(r=>x(r.lag)).y(r=>y(r.noise_bond_std))(R)).attr('fill','none').attr('stroke',c).attr('stroke-width',2);
+   svg.selectAll(null).data(R).join('circle').attr('cx',r=>x(r.lag)).attr('cy',r=>y(r.noise_bond_std)).attr('r',5).attr('fill',c).attr('stroke','var(--panel2)').attr('stroke-width',2)
+    .on('pointermove',(e,r)=>showTip(`<b>${esc(cls)}</b>, gap ${r.lag}<br>Noise σ ${fmt(r.noise_bond_std)} Å [${fmt(r.noise_bond_std_lo)}, ${fmt(r.noise_bond_std_hi)}]<br>Fixed disorder ${fmt(r.static_bond_std)} Å<br>${r.n_bonds.toLocaleString()} bond pairs`,e)).on('pointerleave',hideTip)});
+  });
+ seg('lagCoords',lagDraw);
+
+ /* law */
+ const M=D.law.morse,ms=(me,b)=>M.find(r=>r.method===me&&r.bond===b);
+ const H=D.law.hessian,hk=(me,k)=>H.find(r=>r.method===me&&r.kind===k);
+ $('lawFigs').innerHTML=[[fmt(ms('mace','SiC').r0,3)+' Å','Si–C rest length'],[fmt(ms('mace','SiC').k_morse,1),'Si–C stiffness, eV/Å²'],[fmt(ms('mace','CC').k_morse,1),'C–C stiffness, eV/Å²'],[fmt(hk('mace','SiC_proj').k_eff,2),'Si–C stiffness seen in projection, eV/Å²']].map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
+ const lit=D.literature.rows.slice(0,12);
+ $('litTab').innerHTML='<tr><th style="text-align:left">Quantity</th><th>Reference</th><th>MACE</th><th>Tersoff</th></tr>'+lit.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px">${esc(r.quantity)}<br><span class="small mute">${esc(r.reference_type)}</span></td><td style="text-align:center">${esc(r.reference)}</td><td style="text-align:center">${fmt(r.mace,3)}<br><span class="small mute">${r.mace_dev_pct>0?'+':''}${fmt(r.mace_dev_pct,1)}%</span></td><td style="text-align:center">${fmt(r.tersoff,3)}<br><span class="small mute">${r.tersoff_dev_pct>0?'+':''}${fmt(r.tersoff_dev_pct,1)}%</span></td></tr>`).join('');
+ const U=(p,r)=>{const x=Math.exp(-p.a_per_A*(r-p.r0));return p.k_morse/(2*p.a_per_A**2)*(1-x)**2},Fo=(p,r)=>{const x=Math.exp(-p.a_per_A*(r-p.r0));return -p.k_morse/p.a_per_A*x*(1-x)};
+ const lawDraw=chart('lawChart',(svg,w,h)=>{svg.selectAll('*').remove();const q=onVal('lawQ'),T=$('lawT').checked;$('tLeg').hidden=!T;const m={l:58,r:12,t:10,b:34};
+  const meths=T?['mace','tersoff']:['mace'];const x=d3.scaleLinear([1.25,2.15],[m.l,w-m.r]);const y=q==='U'?d3.scaleLinear([0,0.6],[h-m.b,m.t]):d3.scaleLinear([-4.5,6],[h-m.b,m.t]);
+  axes(svg,x,y,w,h,m,'Bond length r (Å)',q==='U'?'U − U(r₀) (eV)':'F (eV/Å)');
+  if(q==='F')svg.append('line').attr('x1',m.l).attr('x2',w-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--mute)');
+  const clip='lc'+Math.random().toString(36).slice(2);svg.append('clipPath').attr('id',clip).append('rect').attr('x',m.l).attr('y',m.t).attr('width',w-m.l-m.r).attr('height',h-m.t-m.b);
+  const G=svg.append('g').attr('clip-path',`url(#${clip})`);
+  meths.forEach(me=>['SiC','CC'].forEach(b=>{const p=ms(me,b);if(!p)return;const rs=d3.range(1.2,2.2,0.005);G.append('path').attr('d',d3.line().x(r=>x(r)).y(r=>y(q==='U'?U(p,r):Fo(p,r)))(rs)).attr('fill','none').attr('stroke',COL[me]).attr('stroke-width',2).attr('stroke-dasharray',b==='CC'?'6 4':null);
+   if(q==='U'){const sc=D.law.scans.filter(s=>s.method===me&&s.bond===b);const e0=Math.min(...sc.map(s=>s.E));G.selectAll(null).data(sc).join('circle').attr('cx',s=>x(s.r)).attr('cy',s=>y(s.E-e0)).attr('r',4).attr('fill',COL[me]).attr('stroke','var(--panel2)').attr('stroke-width',2)}
+   const rl=q==='U'?p.r0-Math.log(1-Math.sqrt(0.45*2*p.a_per_A**2/p.k_morse))/p.a_per_A:p.r0+0.12;const lab=G.append('text').attr('x',x(rl)+(b==='SiC'?-8:8)).attr('y',q==='U'?y(0.45):y(Fo(p,rl))-8).attr('text-anchor',b==='SiC'?'end':'start').style('fill','var(--ink)').text(b==='SiC'?'Si–C':'C–C');if(me!=='mace')lab.remove()}));
+  const cross=svg.append('line').attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--mute)').attr('opacity',0);
+  svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',w-m.l-m.r).attr('height',h-m.t-m.b).attr('fill','transparent').on('pointermove',e=>{const r=x.invert(d3.pointer(e)[0]);cross.attr('x1',x(r)).attr('x2',x(r)).attr('opacity',1);
+   showTip(`<b>r = ${r.toFixed(3)} Å</b><br>`+meths.map(me=>['SiC','CC'].map(b=>{const p=ms(me,b);return `${NAME[me]} ${b==='SiC'?'Si–C':'C–C'}: U ${U(p,r).toFixed(3)} eV · F ${Fo(p,r).toFixed(2)} eV/Å`}).join('<br>')).join('<br>'),e)}).on('pointerleave',()=>{hideTip();cross.attr('opacity',0)});
+ });
+ seg('lawQ',lawDraw);$('lawT').addEventListener('change',lawDraw);
+
+ /* projection */
+ const strDraw=chart('strChart',(svg,w,h)=>{svg.selectAll('*').remove();const me=onVal('strM'),S=D.structures[me],t=+$('tilt').value*Math.PI/180;$('tiltO').textContent=$('tilt').value+'°';
+  const sc=Math.min(w,h)/7.6,cx=w/2,cy=h/2+20;const P=S.xyz.map(([X,Y,Z])=>({x:cx+X*sc,y:cy-(Y*Math.cos(t)+Z*Math.sin(t))*sc,dz:Y*Math.sin(t)-Z*Math.cos(t),Z}));
+  const bonds=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=S.xyz[i],b=S.xyz[j],d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const si=i===S.si||j===S.si;if(d<(si?2.0:1.6))bonds.push([i,j,si])}
+  if(t>0.05){const yb=cy-(0*Math.sin(t))*sc;}
+  bonds.sort((a,b)=>(P[b[0]].dz+P[b[1]].dz)-(P[a[0]].dz+P[a[1]].dz)).forEach(([i,j,si])=>svg.append('line').attr('x1',P[i].x).attr('y1',P[i].y).attr('x2',P[j].x).attr('y2',P[j].y).attr('stroke',si?'var(--si)':'#7f8ea3').attr('stroke-width',si?4:3).attr('stroke-linecap','round'));
+  P.map((p,i)=>({p,i})).sort((a,b)=>b.p.dz-a.p.dz).forEach(({p,i})=>{const isSi=i===S.si;svg.append('circle').attr('cx',p.x).attr('cy',p.y).attr('r',isSi?sc*0.42:sc*0.26).attr('fill',isSi?'var(--si)':S.nbrs.includes(i)?'#b9c9de':'#6b7a8f').attr('stroke','var(--panel2)').attr('stroke-width',2)
+   .on('pointermove',e=>showTip(isSi?`<b>Silicon</b><br>${fmt(S.dz_nbrs)} Å above its neighbours`:`<b>Carbon</b>${S.nbrs.includes(i)?' (Si neighbour)':''}<br>height ${fmt(p.Z,3)} Å relative to Si`,e)).on('pointerleave',hideTip)});
+  const sP=P[S.si],n0=P[S.nbrs[0]];svg.append('text').attr('x',sP.x).attr('y',sP.y-sc*0.6).attr('text-anchor','middle').style('fill','var(--ink)').text('Si');
+  svg.append('text').attr('x',10).attr('y',18).text(t<0.1?'Top view: what the microscope sees':t>1.45?'Side view':'Tilted view');
+ });
+ const strInfo=()=>{const me=onVal('strM'),S=D.structures[me];$('strKv').innerHTML=[['3D Si–C bond',fmt(S.SiC_3D)+' Å'],['Si height above neighbours',fmt(S.dz_nbrs)+' Å'],['Projected Si–C',fmt(S.SiC_proj)+' Å'],['Projected, C–C-normalised',fmt(S.SiC_proj_norm)+' Å'],['STEM, clean sites','1.580 [1.569, 1.594] Å'],['STEM, all 3-fold','1.601 [1.584, 1.609] Å']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('strNote').textContent=me==='vff'?'This version was forced onto the STEM length. It under-buckles, so it needs a 1.655 Å bond, 0.11 Å below DFT: a model failure, not a measured bond length.':me==='tersoff'?'Tersoff buckles less and has longer C–C bonds; after normalising to C–C = 1.42 Å its projected Si–C falls below the data.':'MACE: 1.804 Å bond, 0.852 Å height gives √(1.804² − 0.852²) ≈ 1.590 Å projected (DFT 1.557 Å).'};
+ seg('strM',()=>{strDraw();strInfo()});$('tilt').addEventListener('input',strDraw);strInfo();
+
+ /* observation model */
+ const inp=D.obs_inputs.rows,ip=(c,b)=>inp.find(r=>r.coords===c&&r.bound===b);
+ const PRE={meas:ip('supplied','point'),noise:{...ip('supplied','point'),static_C:0,static_Si:0},refit:ip('refit','point'),zero:{noise_C:0,noise_Si:0,static_C:0,static_Si:0}};
+ const N=2500;let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const gauss=()=>{let u=0;while(!u)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd())};
+ const Z=Array.from({length:N},()=>({th:rnd()*2*Math.PI,s:[gauss(),gauss()],c:[0,1,2].map(()=>[gauss(),gauss()])}));
+ const setS=(id,v,n=3)=>{$(id).value=v;$(id+'o').textContent=(+v).toFixed(n)};
+ const applyPre=k=>{const p=PRE[k];setS('sC',p.noise_C);setS('sSi',p.noise_Si);setS('dC',p.static_C);setS('dSi',p.static_Si);omDraw()};
+ const OM={};
+ const histo=(svgId,dat,lo,hi,vals,col,xl,mk)=>chart(svgId,(svg,w,h)=>{svg.selectAll('*').remove();const m={l:40,r:10,t:8,b:32};const nb=dat.counts.length,bw=(dat.hi-dat.lo)/nb;const dens=dat.counts.map(c=>c/dat.n/bw);
+  const mv=OM[vals]||[];const mc=new Array(nb).fill(0);mv.forEach(v=>{const k=Math.floor((v-dat.lo)/bw);if(k>=0&&k<nb)mc[k]++});const md=mc.map(c=>c/(mv.length||1)/bw);
+  const x=d3.scaleLinear([lo,hi],[m.l,w-m.r]),y=d3.scaleLinear([0,Math.max(d3.max(dens),d3.max(md))*1.08],[h-m.b,m.t]);axes(svg,x,y,w,h,m,xl,null,null,3);
+  svg.selectAll(null).data(dens).join('rect').attr('x',(d,i)=>x(dat.lo+i*bw)+1).attr('width',Math.max(1,x(dat.lo+bw)-x(dat.lo)-2)).attr('y',d=>y(d)).attr('height',d=>y(0)-y(d)).attr('fill','#5d6878').attr('rx',1).each(function(d,i){this.__i=i})
+   .on('pointermove',(e,d)=>{const i=e.target.__i;showTip(`${(dat.lo+i*bw).toFixed(2)}–${(dat.lo+(i+1)*bw).toFixed(2)}<br>STEM ${dat.counts[i]} · model ${mc[i]} of ${mv.length}`,e)}).on('pointerleave',hideTip);
+  const pts=md.map((d,i)=>[x(dat.lo+(i+.5)*bw),y(d)]);svg.append('path').attr('d',d3.line().curve(d3.curveMonotoneX)(pts)).attr('fill','none').attr('stroke',COL[onVal('omM')]).attr('stroke-width',2.5).style('pointer-events','none');
+  if(mk)mk.forEach(([v,t])=>{svg.append('line').attr('x1',x(v)).attr('x2',x(v)).attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--ink)').attr('stroke-dasharray','3 3').attr('opacity',.6);svg.append('text').attr('x',x(v)+4).attr('y',m.t+10).text(t)})});
+ const dL=histo('omL',D.hists.SiC_3,1.0,2.3,'L',null,'Projected Si–C (Å)'),dA=histo('omA',D.hists.CSiC_3,60,180,'A',null,'C–Si–C angle (°)',[[120,'120°']]);
+ function omDraw(){const me=onVal('omM'),d0=D.structures[me].SiC_proj_norm;['sC','sSi','dC','dSi'].forEach(id=>$(id+'o').textContent=(+$(id).value).toFixed(3));
+  const sc=Math.hypot(+$('sC').value,+$('dC').value),ss=Math.hypot(+$('sSi').value,+$('dSi').value);const Ls=[],As=[];
+  for(const z of Z){const sx=ss*z.s[0],sy=ss*z.s[1];const v=z.c.map((c,k)=>{const a=z.th+k*2*Math.PI/3;return[d0*Math.cos(a)+sc*c[0]-sx,d0*Math.sin(a)+sc*c[1]-sy]});v.forEach(q=>Ls.push(Math.hypot(q[0],q[1])));for(let a=0;a<3;a++)for(let b=a+1;b<3;b++){const p=v[a],q=v[b];As.push(Math.acos(Math.max(-1,Math.min(1,(p[0]*q[0]+p[1]*q[1])/Math.hypot(...p)/Math.hypot(...q))))*180/Math.PI)}}
+  OM.L=Ls;OM.A=As;$('omSw').style.background=COL[me];$('omLeg').textContent=NAME[me]+' simulated';
+  const ml=median(Ls),sl=rstd(Ls),sa=rstd(As);
+  const dv=(v,t,n,u)=>{const d=v-t;return `${d>=0?'+':'−'}${Math.abs(d).toFixed(n)}${u} vs STEM ${t}${u}`};
+  $('omFigs').innerHTML=[[ml.toFixed(3)+' Å','Median Si–C, '+dv(ml,1.601,3,' Å')],[sl.toFixed(3)+' Å','Si–C spread, '+dv(sl,0.203,3,' Å')],[sa.toFixed(1)+'°','Angle spread, '+dv(sa,21.5,1,'°')]].map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
+  dL();dA()}
+ seg('omM',omDraw);$('omPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('omPre').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));applyPre(b.dataset.p)});
+ ['sC','sSi','dC','dSi'].forEach(id=>$(id).addEventListener('input',()=>{$('omPre').querySelectorAll('button').forEach(x=>x.classList.remove('on'));omDraw()}));
+ applyPre('meas');
+
+ /* scorecard chart */
+ const OBS=[['CC_bulk','Bulk C–C','Å',3],['CCC_bulk','C–C–C angle','°',1],['SiC_3-fold','Si–C, 3-fold','Å',3],['CSiC_3-fold','C–Si–C angle','°',1],['SiC_2-fold','Si–C, 2-fold','Å',3],['SiC_4-fold','Si–C, 4-fold','Å',3]];
+ const scDraw=chart('scChart',(svg,w,h)=>{svg.selectAll('*').remove();const q=onVal('scQ'),co=onVal('scC');const m={l:112,r:16,t:6,b:6};const rh=(h-m.t-m.b)/OBS.length;
+  const R=D.step6M.rows.filter(r=>r.coords===co&&/noise \+ static$/.test(r.model));
+  OBS.forEach(([k,name,u,n],i)=>{const rr=R.filter(r=>r.observable===k);if(!rr.length)return;const key=q==='median'?['data_median','model_median']:['data_robust_std','model_robust_std'];
+   const vals=[rr[0][key[0]],...rr.map(r=>r[key[1]])];let lo=d3.min(vals),hi=d3.max(vals);const pad=(hi-lo)*0.35||Math.abs(hi)*0.02||0.01;lo-=pad;hi+=pad;
+   const y0=m.t+rh*i+rh/2,x=d3.scaleLinear([lo,hi],[m.l,w-m.r]);
+   svg.append('text').attr('x',0).attr('y',y0+4).style('fill','var(--ink)').text(name);
+   svg.append('line').attr('x1',m.l).attr('x2',w-m.r).attr('y1',y0).attr('y2',y0).attr('stroke','var(--line)');
+   svg.append('text').attr('x',m.l).attr('y',y0+18).text(lo.toFixed(n));svg.append('text').attr('x',w-m.r).attr('y',y0+18).attr('text-anchor','end').text(hi.toFixed(n));
+   const pts=[{who:'STEM',v:rr[0][key[0]],c:'var(--ink)',r:7,sq:1},...rr.map(r=>({who:r.model.startsWith('mace')?'MACE':'Tersoff',v:r[key[1]],c:r.model.startsWith('mace')?'var(--mace)':'var(--ters)',r:6}))];
+   pts.forEach(p=>{const el=p.sq?svg.append('rect').attr('x',x(p.v)-6).attr('y',y0-6).attr('width',12).attr('height',12).attr('transform',`rotate(45 ${x(p.v)} ${y0})`):svg.append('circle').attr('cx',x(p.v)).attr('cy',y0).attr('r',p.r);
+    el.attr('fill',p.c).attr('stroke','var(--panel2)').attr('stroke-width',2).on('pointermove',e=>showTip(`<b>${name}</b> · ${q}<br>`+pts.map(z=>`${z.who}: ${(+z.v).toFixed(n)} ${u}`).join('<br>'),e)).on('pointerleave',hideTip)});
+  })});
+ seg('scQ',scDraw);seg('scC',scDraw);
+
+ const shDraw=chart('shChart',(svg,w,h)=>{svg.selectAll('*').remove();const co=onVal('shC');const m={l:44,r:10,t:10,b:34};const R=D.shells.rows.filter(r=>r.coords===co);
+  const x0=d3.scaleBand([1,2,3],[m.l,w-m.r]).padding(0.25),x1=d3.scaleBand(['data','mace','tersoff'],[0,x0.bandwidth()]).padding(0.12),y=d3.scaleLinear([-4.5,5],[h-m.b,m.t]);
+  svg.append('g').attr('class','gridl').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(w-m.l-m.r)).tickFormat('')).call(s=>s.select('.domain').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(d=>d+'%'));
+  svg.append('line').attr('x1',m.l).attr('x2',w-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--mute)');
+  [1,2,3].forEach(s=>svg.append('text').attr('x',x0(s)+x0.bandwidth()/2).attr('y',h-10).attr('text-anchor','middle').text('Shell '+s));
+  R.forEach(r=>{const X=x0(r.shell)+x1(r.model),bw=x1.bandwidth(),v=r.strain_pct;const c=COL[r.model];
+   svg.append('rect').attr('x',X).attr('width',bw).attr('y',Math.min(y(v),y(0))).attr('height',Math.abs(y(v)-y(0))).attr('fill',c).attr('rx',3)
+    .on('pointermove',e=>showTip(`<b>Shell ${r.shell}</b> · ${r.model==='data'?'STEM':NAME[r.model]}<br>${v>0?'+':''}${fmt(v,2)}%${r.ci_lo_pct!=null?` [${fmt(r.ci_lo_pct,2)}, ${fmt(r.ci_hi_pct,2)}]`:''}`,e)).on('pointerleave',hideTip);
+   if(r.ci_lo_pct!=null){svg.append('line').attr('x1',X+bw/2).attr('x2',X+bw/2).attr('y1',y(r.ci_lo_pct)).attr('y2',y(r.ci_hi_pct)).attr('stroke','var(--mute)').attr('stroke-width',2)}
+   if(r.shell===1)svg.append('text').attr('x',X+bw/2).attr('y',v>0?y(v)-6:y(v)+14).attr('text-anchor','middle').style('fill','var(--ink)').text((v>0?'+':'')+v.toFixed(1))})});
+ seg('shC',shDraw);
+
+ /* validation rows */
+ const VR=[
+  ['Si–C Morse r₀','constrained MACE scan','DFT 1.762 Å (Susi et al.)','1.804 Å (+2.4%)','ok','✓ (~3%)','roleC_simulation/results/step4_morse.csv, step5_comparison.csv'],
+  ['Si–C / C–C stiffness ratio','Morse / Hessian','Tersoff ratio about 0.54','MACE 0.53 / 0.58','ok','✓','roleC_simulation/results/step4_stiffness.csv'],
+  ['Projected Si–C, noise-free','MACE Si‑C₃ geometry','DFT projected 1.557 Å','1.590 Å (+2%)','ok','✓','roleC_simulation/results/step3_projection.csv'],
+  ['Graphene modulus','MACE cell strain','342 ± 50 N/m','267 N/m (−21%)','no','✗ scale','roleC_simulation/results/step5_comparison.csv'],
+  ['Carbon noise, supplied centres','same bond, frame gap 1','image limit 0.139 Å','0.049 [0.047, 0.051] Å','mid','reference (detector prior)','roleA_geometry/results/a2_summary.csv'],
+  ['Carbon noise, image-only refit','same','image limit 0.139 Å','0.138 Å','ok','✓','roleA_geometry/results/a1_image_information.csv, a2_summary.csv'],
+  ['Bulk C–C spread','MACE + measured noise and disorder','STEM 0.089 Å','0.084 Å','ok','✓','roleC_simulation/results/step6_measured_comparison.csv'],
+  ['Bulk C–C–C spread','same','STEM 6.27°','5.40° (86%)','ok','✓','same'],
+  ['3-fold Si–C median','same, supplied centres','STEM 1.601 [1.584, 1.609]','MACE 1.591 / Tersoff 1.556','ok','✓ MACE / ✗ Tersoff','same'],
+  ['Clean-site Si–C','same vs site labels','STEM 1.580 [1.569, 1.594]','MACE 1.591','ok','✓','roleC_simulation/results/step6_labels_comparison.csv'],
+  ['C–Si–C spread, all 3-fold','same','STEM 21.5°','MACE 10.4°','no','✗','roleC_simulation/results/step6_measured_comparison.csv'],
+  ['C–Si–C spread, clean sites','same','STEM 16.0° [12.6, 17.9]','MACE 10.4°','no','✗ (5.6° left)','roleC_simulation/results/step6_labels_gap.csv'],
+  ['Armchair-pentagon Si–C','site label, n = 15 (indicative)','STEM 1.816 [1.777, 1.843]; Chen et al. 1.94 ± 0.10','MACE 1.841 / Tersoff 1.794 with measured noise','ok','✓ both; doesn\'t discriminate','roleC_simulation/results/step6_labels_comparison.csv'],
+  ['Shell-1 C–C strain','static projection','STEM +2.78% [1.94, 3.39]','MACE −3.14%','no','✗','roleC_simulation/results/step6_measured_shells.csv'],
+  ['Shell-1, image-only centres','refit, fixed bond graph','+0.86% [−0.74, 1.90]','still ≠ −3%','no','✗','roleA_geometry/results/a1_comparison.csv'],
+  ['Max shell-1 under force-field retuning','Role B, ±50% stiffness, ±0.1 Å r₀, Si–C in clean CI','STEM +2.8%','−2.15% (all 125 sets −3.6% to −1.3%)','mid','supports measurement, not law error','roleB_model/results/falsification.csv'],
+  ['Max C–Si–C spread under retuning','same, measured noise','clean STEM 16.0°','11.2°','no','✗ constants can\'t explain','same'],
+  ['VFF 3D Si–C after matching STEM','Role B VFF (under-buckles)','DFT 1.762 / MACE 1.804','1.655 Å','no','✗ degeneracy, not a STEM r₀','roleB_model/NOTES.md'],
+  ['Si–C median, image-only centres','refit','1.626 [1.613, 1.638] / clean 1.623 [1.607, 1.654]','MACE 1.586','no','✗ estimator','roleA_geometry/results/a1_comparison.csv'],
+  ['Si hops are real','step-length histogram','peaks at 1.42 / 2.46 Å','mild excess over a 0.5–1.1 Å continuum','mid','partial','roleA_geometry/results/a4_events.csv'],
+  ['Hop share near holes vs interior','2.5 Å linking, block bootstrap','difference ≠ 0','22.8% vs 11.5%; +11 points [2.5, 21]','ok','✓','roleA_geometry/results/a4_events.csv'],
+  ['Hop share vs linking radius','1.5 and 2.5 Å','stable result','11% vs 18% of matched steps','no','✗ radius-dependent','roleA_geometry/results/a4_rates.csv']];
+ const vRender=f=>{$('vRows').innerHTML=VR.filter(r=>f==='all'||r[4]===f).map(r=>`<details><summary><span><b>${esc(r[0])}</b><br><span class="small mute">${esc(r[3])}</span></span><span class="badge ${r[4]}">${esc(r[5])}</span></summary><div><dl class="kv"><dt>Method</dt><dd>${esc(r[1])}</dd><dt>Tested against</dt><dd>${esc(r[2])}</dd><dt>Source</dt><dd><code>${esc(r[6])}</code></dd></dl></div></details>`).join('')};
+ seg('vFilt',vRender);vRender('all');
+
+ /* environments */
+ const GAP=D.labels.gap.filter(r=>['all_3-fold','drop_short_rings','far_and_no_short'].includes(r.stage));const GN={'all_3-fold':'All 3-fold Si','drop_short_rings':'Without 3–4 rings','far_and_no_short':'Also far from holes'};
+ const pred=10.35;
+ $('gapBars').innerHTML=GAP.map(r=>`<div class="hbar"><span>${GN[r.stage]}<br><span class="small mute">${r.n_si} sites</span></span><div class="t"><div class="f" style="width:${r.spread/25*100}%"></div><div class="m" style="left:${pred/25*100}%"></div></div><output>${r.spread.toFixed(1)}°</output></div>`).join('')+`<div class="hbar"><span>Remaining gap</span><div class="t"><div class="f" style="margin-left:${pred/25*100}%;width:${(GAP[2].spread-pred)/25*100}%;background:var(--bad);border-radius:4px"></div></div><output>${(GAP[2].spread-pred).toFixed(1)}°</output></div>`;
+ const LABS=[['3-fold','All 3-fold'],['no_short_ring','No 3–4 rings'],['embedded','Embedded'],['far_no_short','Clean'],['edge_zigzag','Zigzag edge'],['edge_armchair_pentagon','Armchair-pentagon']];
+ chart('labChart',(svg,w,h)=>{svg.selectAll('*').remove();const m={l:128,r:14,t:6,b:30};const R=D.labels.rows;const y=d3.scaleBand(LABS.map(l=>l[0]),[m.t,h-m.b]).padding(0.3),x=d3.scaleLinear([1.45,1.95],[m.l,w-m.r]);
+  svg.append('g').attr('class','gridl').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(5).tickSize(-(h-m.b-m.t)).tickFormat('')).call(s=>s.select('.domain').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(5));
+  LABS.forEach(([k,name])=>{const me=R.find(r=>r.data_label===k&&r.method==='mace'),te=R.find(r=>r.data_label===k&&r.method==='tersoff');if(!me)return;const yc=y(k)+y.bandwidth()/2;
+   svg.append('text').attr('x',0).attr('y',yc+4).style('fill','var(--ink)').text(name);svg.append('text').attr('x',0).attr('y',yc+18).attr('class','small').text(`n = ${me.n_si}${me.indicative?' · indicative':''}`);
+   svg.append('line').attr('x1',x(me.data_SiC_A_lo)).attr('x2',x(me.data_SiC_A_hi)).attr('y1',yc).attr('y2',yc).attr('stroke','var(--ink)').attr('stroke-width',3).attr('stroke-linecap','round');
+   const tipH=`<b>${name}</b> (${me.n_si} Si)<br>STEM ${fmt(me.data_SiC_A)} [${fmt(me.data_SiC_A_lo)}, ${fmt(me.data_SiC_A_hi)}] Å<br>MACE ${fmt(me.model_SiC_A)} · Tersoff ${fmt(te.model_SiC_A)}`+(me.data_CSiC_spread?`<br>Angle spread ${fmt(me.data_CSiC_spread,1)}° vs MACE ${fmt(me.model_CSiC_spread,1)}°`:'');
+   [[te.model_SiC_A,'var(--ters)'],[me.model_SiC_A,'var(--mace)']].forEach(([v,c])=>svg.append('circle').attr('cx',x(v)).attr('cy',yc).attr('r',6).attr('fill',c).attr('stroke','var(--panel2)').attr('stroke-width',2).on('pointermove',e=>showTip(tipH,e)).on('pointerleave',hideTip));
+   svg.append('rect').attr('x',x(me.data_SiC_A)-6).attr('y',yc-6).attr('width',12).attr('height',12).attr('transform',`rotate(45 ${x(me.data_SiC_A)} ${yc})`).attr('fill','var(--ink)').attr('stroke','var(--panel2)').attr('stroke-width',2).on('pointermove',e=>showTip(tipH,e)).on('pointerleave',hideTip)});
+  svg.append('text').attr('x',(w+m.l)/2).attr('y',h-2).attr('text-anchor','middle').text('Projected Si–C (Å)')})();
+
+ /* dynamics */
+ const DY=D.dynamics.rows;const dyDraw=()=>{const R=+onVal('dyR');const g=(env,ev)=>DY.find(r=>r.radius_A===R&&r.env===env&&r.event===ev);
+  const st=g('all','stay').frac_of_matched,hp=g('all','hop_any').frac_of_matched,lg=g('all','longer').frac_of_matched;
+  $('dyStack').innerHTML=[[st,'#cfd6df','Stay'],[hp,'var(--vff)','Hop'],[lg,'#5d6878','Longer']].map(([v,c,n])=>`<div style="flex:${v};background:${c}" title="${n} ${(v*100).toFixed(1)}%">${(v*100).toFixed(0)}%</div>`).join('');
+  const envs=[['near_hole','Near holes'],['cluster','In Si clusters'],['near_amorphous','Near amorphous'],['interior','Clean interior']];
+  $('dyEnv').innerHTML=envs.map(([e,n])=>{const s=g(e,'stay'),h=g(e,'hop_any'),l=g(e,'longer');if(!s)return '';const tot=s.n_events+h.n_events+l.n_events,f=h.n_events/tot;return `<div class="hbar"><span>${n}<br><span class="small mute">${tot} steps</span></span><div class="t"><div class="f" style="width:${f/0.4*100}%;background:var(--vff)"></div></div><output>${(f*100).toFixed(1)}%</output></div>`}).join('')};
+ seg('dyR',dyDraw);dyDraw();
+ chart('dyHist',(svg,w,h)=>{svg.selectAll('*').remove();const H=D.disp_hist,m={l:58,r:10,t:10,b:34},nb=H.counts.length,bw=(H.hi-H.lo)/nb;const x=d3.scaleLinear([0,3],[m.l,w-m.r]),y=d3.scaleLinear([0,d3.max(H.counts)*1.1],[h-m.b,m.t]);axes(svg,x,y,w,h,m,'Step length (Å)','Steps');
+  svg.selectAll(null).data(H.counts.slice(0,Math.round(3/bw))).join('rect').attr('x',(d,i)=>x(i*bw)+1).attr('width',Math.max(1,x(bw)-x(0)-2)).attr('y',d=>y(d)).attr('height',d=>y(0)-y(d)).attr('rx',1).attr('fill','#b9c4d1').each(function(d,i){this.__i=i})
+   .on('pointermove',(e,d)=>{const i=e.target.__i;showTip(`${(i*bw).toFixed(1)}–${((i+1)*bw).toFixed(1)} Å: ${d} steps`,e)}).on('pointerleave',hideTip);
+  [1.42,2.46,2.84].forEach((v,k)=>{svg.append('line').attr('x1',x(v)).attr('x2',x(v)).attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--vff)').attr('stroke-dasharray','4 3');svg.append('text').attr('x',x(v)+3).attr('y',m.t+10+k*14).style('fill','var(--ink)').text(v)})})();
+
+ /* role B */
+ const F=D.roleB.fals;const bDraw=chart('bChart',(svg,w,h)=>{svg.selectAll('*').remove();const k=onVal('bY'),m={l:58,r:12,t:12,b:34};const isS=k==='shell1_strain_pct';
+  const x=d3.scaleLinear([1.5,1.66],[m.l,w-m.r]),y=isS?d3.scaleLinear([-4,3.5],[h-m.b,m.t]):d3.scaleLinear([8,17],[h-m.b,m.t]);axes(svg,x,y,w,h,m,'Projected Si–C median (Å)',isS?'Shell-1 strain (%)':'C–Si–C spread (°)');
+  svg.insert('rect','g').attr('x',x(1.569)).attr('width',x(1.594)-x(1.569)).attr('y',m.t).attr('height',h-m.t-m.b).attr('fill','var(--vff)').attr('opacity',.12);
+  const ref=isS?2.78:15.98;svg.append('line').attr('x1',m.l).attr('x2',w-m.r).attr('y1',y(ref)).attr('y2',y(ref)).attr('stroke','var(--ink)').attr('stroke-dasharray','5 4');svg.append('text').attr('x',w-m.r).attr('y',y(ref)-6).attr('text-anchor','end').style('fill','var(--ink)').text(isS?'STEM +2.8%':'clean STEM 16.0°');
+  if(isS){svg.append('line').attr('x1',m.l).attr('x2',w-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--mute)')}
+  svg.selectAll(null).data(F).join('circle').attr('cx',r=>x(r.proj_SiC_median)).attr('cy',r=>y(r[k])).attr('r',5).attr('fill',r=>r.in_far_no_short_CI?'var(--vff)':'#5d6878').attr('stroke','var(--panel2)').attr('stroke-width',1.5)
+   .on('pointermove',(e,r)=>showTip(`Stiffness ×${r.f_k} · angle ×${r.f_theta} · r₀ ${fmt(r.r0_SiC)} Å<br>Projected Si–C ${fmt(r.proj_SiC_median)} Å${r.in_far_no_short_CI?' (in band)':''}<br>Shell-1 ${fmt(r.shell1_strain_pct,2)}% · angle spread ${fmt(r.CSiC_spread,1)}°`,e)).on('pointerleave',hideTip)});
+ seg('bY',bDraw);
+ const DG=D.roleB.degen;const ratios=[...new Set(DG.map(r=>r.ratio_ktheta_kr))].sort((a,b)=>a-b);const cs=d3.scaleSequential([ratios[0],ratios[ratios.length-1]],t=>d3.interpolateRgb('#9be8d8','#00594a')(t));
+ chart('dgChart',(svg,w,h)=>{svg.selectAll('*').remove();if(!w)return;const m={l:58,r:12,t:10,b:34};const x=d3.scaleLinear(d3.extent(DG,r=>r.r0_SiC),[m.l,w-m.r]),y=d3.scaleLinear([1.54,1.76],[h-m.b,m.t]);axes(svg,x,y,w,h,m,'Si–C Morse parameter r₀ (Å)','Projected Si–C (Å)');
+  svg.insert('rect','g').attr('x',m.l).attr('width',w-m.l-m.r).attr('y',y(1.594)).attr('height',y(1.569)-y(1.594)).attr('fill','var(--vff)').attr('opacity',.15);
+  ratios.forEach(q=>{const R=DG.filter(r=>r.ratio_ktheta_kr===q).sort((a,b)=>a.r0_SiC-b.r0_SiC);svg.append('path').attr('d',d3.line().x(r=>x(r.r0_SiC)).y(r=>y(r.proj_SiC_median))(R)).attr('fill','none').attr('stroke',cs(q)).attr('stroke-width',2);
+   svg.selectAll(null).data(R).join('circle').attr('cx',r=>x(r.r0_SiC)).attr('cy',r=>y(r.proj_SiC_median)).attr('r',4).attr('fill',cs(q)).on('pointermove',(e,r)=>showTip(`Angle/bond stiffness ratio ${fmt(q,3)}<br>r₀ ${fmt(r.r0_SiC)} Å → 3D bond ${fmt(r.SiC_3D)} Å<br>Si height ${fmt(r.Si_height_nbrs)} Å · projected ${fmt(r.proj_SiC_median)} Å`,e)).on('pointerleave',hideTip)})});
+ document.querySelector('#stress details').addEventListener('toggle',()=>charts.forEach(f=>f()));
+
+ charts.forEach(f=>f());document.querySelectorAll('svg').forEach(s=>ro.observe(s));
+}
+
+/* ---------- loading ---------- */
+async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(label+' '+r.status);const rd=r.body.getReader();let n=0,parts=[];for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('loading').textContent=`Loading ${label}… ${(n/1048576).toFixed(1)} MB`}return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()))}
+(async()=>{
+ try{
+  D=await getJSON('data.json','results');initData();
+  const A=await getJSON('atoms.json','atom positions');V.atoms=A;V.trackBy={};A.tracks.forEach(t=>(V.trackBy[t.track_id]||(V.trackBy[t.track_id]=[])).push(t));Object.values(V.trackBy).forEach(a=>a.sort((p,q)=>p.frame-q.frame));
+  for(let i=0;i<50;i++){const im=new Image();im.src=`frames/f${String(i).padStart(2,'0')}.jpg`;if(i===0)im.onload=drawV;V.imgs.push(im)}
+  $('loading').textContent='Hover any atom for its neighbours and bond lengths; double-click to zoom, drag to pan. Lengths are scaled so bulk C–C = 1.42 Å.';
+  tour(ts);
+ }catch(err){$('loading').textContent='Could not load the data files: '+err.message}
+})();
+}
+</script>
+</body>
+</html>
