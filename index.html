@@ -99,6 +99,17 @@ details>div{padding:0 4px 14px;color:var(--mute);font-size:15px}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
 .kv dt{color:var(--mute)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
 footer{color:var(--mute);font-size:13px}
+[hidden]{display:none!important}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;color:var(--mute);font-weight:500;padding:8px;position:sticky;top:0;background:var(--panel2)}
+.tbl td{padding:8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover td,.tbl tr.sel td{background:var(--panel)}
+.tbl tbody tr:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.hops{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+pre{background:#05070a;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;line-height:1.5;max-height:420px;overflow:auto;margin:0}
+.refs{list-style:none;padding:0;margin:0}.refs li{padding:12px 0;border-top:1px solid var(--line)}.refs li:first-child{border-top:0}
+.refs a{font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
 #loading{color:var(--mute);font-size:14px}
 </style>
 </head>
@@ -113,14 +124,18 @@ footer{color:var(--mute);font-size:13px}
     <button id="play" aria-label="Play frames">▶ Play</button>
     <input type="range" id="frame" min="0" max="49" value="0" aria-label="Frame" style="flex:1;min-width:140px">
     <span id="fno" class="mute small" style="width:5.5em;text-align:end">frame 1/50</span>
+    <select id="speed" aria-label="Playback speed"><option value="700">0.5×</option><option value="350" selected>1×</option><option value="175">2×</option><option value="90">4×</option></select>
    </div>
    <div class="row">
     <label class="tog"><input type="checkbox" id="oAtoms"> Atoms</label>
     <label class="tog"><input type="checkbox" id="oBonds"> Bonds</label>
     <label class="tog"><input type="checkbox" id="oLabels"> Si sites</label>
     <label class="tog"><input type="checkbox" id="oTracks"> Si tracks</label>
+    <label class="tog"><input type="checkbox" id="oRings"> Defect rings</label>
     <div class="seg" role="group" aria-label="Zoom"><button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="4">4×</button></div>
+    <button id="hlClear" hidden>Clear highlighted track</button>
    </div>
+   <div class="legend" id="ringLeg" hidden><span><i class="dot" style="background:#ff6b6b"></i>3–4 ring</span><span><i class="dot" style="background:#e0b44a"></i>5 ring</span><span><i class="dot" style="background:#b48cff"></i>7 ring</span><span><i class="dot" style="background:#33d6c0"></i>8+ ring</span><span><i class="dot" style="border:2px solid #8a96a8"></i>hole edge</span></div>
   </div>
   <div>
    <h1>MACE gets the projected Si–C bond right but not the strain around Si</h1>
@@ -133,19 +148,19 @@ footer{color:var(--mute);font-size:13px}
     <div class="fig good"><b>1.591 vs 1.601</b><span>Projected Si–C: MACE vs STEM, inside the interval ✓</span></div>
     <div class="fig bad"><b>−3.1% vs +2.8%</b><span>C–C strain next to Si: MACE vs STEM ✗</span></div>
    </div>
-   <p class="note" id="loading">Hover any atom for its neighbours and bond lengths. Lengths are scaled so bulk C–C = 1.42 Å.</p>
+   <p class="note" id="loading">Hover any atom for its neighbors and bond lengths. Lengths are scaled so bulk C–C = 1.42 Å.</p>
   </div>
  </div>
 </header>
 
 <nav class="steps" aria-label="Sections"><div class="scroll" id="navs">
- <a href="#precision">Precision</a><a href="#law">Interaction law</a><a href="#projection">Projection</a><a href="#model">Noise model</a><a href="#scorecard">Scorecard</a><a href="#environments">Environments</a><a href="#dynamics">Dynamics</a><a href="#stress">Stress test</a><a href="#verdict">Verdict</a>
+ <a href="#precision">Precision</a><a href="#law">Interaction law</a><a href="#projection">Projection</a><a href="#model">Noise model</a><a href="#scorecard">Scorecard</a><a href="#environments">Environments</a><a href="#warner">Edges &amp; defects</a><a href="#dynamics">Dynamics</a><a href="#stress">Stress test</a><a href="#export">Export</a><a href="#verdict">Verdict</a>
 </div></nav>
 
 <section class="band" id="process">
  <div class="wrap">
   <h2>How the study fits together</h2>
-  <p class="lead">Three roles split the work. Geometry measured what the frames can and can't say. Simulation built the laws and ran them through the same measurement. Modelling stress-tested whether any reasonable force constants could explain the misses.</p>
+  <p class="lead">Three roles split the work. Geometry measured what the frames can and can't say. Simulation built the laws and ran them through the same measurement. Modeling stress-tested whether any reasonable force constants could explain the misses.</p>
   <div class="pipe" id="pipe"></div>
  </div>
 </section>
@@ -154,16 +169,20 @@ footer{color:var(--mute);font-size:13px}
  <div class="wrap grid2">
   <div>
    <h2>The frames fix positions to about 0.05 Å, not stiffness</h2>
-   <p>Each frame takes about 33 s, while bonds vibrate about 10¹³ times a second. So every detected centre is a time average. Its scatter is localisation error plus fixed disorder, not thermal motion, and can't be turned into a spring constant.</p>
+   <p>Each frame takes about 33 s, while bonds vibrate about 10¹³ times a second. So every detected center is a time average. Its scatter is localization error plus fixed disorder, not thermal motion, and can't be turned into a spring constant.</p>
    <p>Comparing the same bond in consecutive frames separates the two: fixed structure cancels, and what's left is twice the noise variance.</p>
    <div class="figs" id="precFigs"></div>
-   <h3>Detector snaps centres to the pixel grid</h3>
+   <h3>Detector snaps centers to the pixel grid</h3>
    <div id="lockBars"></div>
    <p class="note">Share of coordinates within ±0.05 px of a whole or half pixel. A uniform spread gives 20%.</p>
+   <h3 style="margin-top:22px">The pixel size checks out against the lattice</h3>
+   <svg id="calChart" height="190"></svg>
+   <div class="figs" id="calFigs"></div>
+   <p class="note">All C–C pair distances, divided by distance (a 2D radial distribution). In a honeycomb lattice the second-neighbor distance is √3 times the first. Source: <code>data/3DStack13-1-coord.npy</code></p>
   </div>
   <div class="card">
    <h3>Bond-length noise versus frame gap</h3>
-   <div class="row"><div class="seg" id="lagCoords"><button data-v="supplied" class="on">Supplied centres</button><button data-v="refit">Image-only refit</button></div></div>
+   <div class="row"><div class="seg" id="lagCoords"><button data-v="supplied" class="on">Supplied centers</button><button data-v="refit">Image-only refit</button></div></div>
    <div class="legend" id="lagLeg"></div>
    <svg id="lagChart" height="300"></svg>
    <p class="note">Flat lines mean the noise is the same at every gap, so it's measurement error rather than drift. The dashed line is the best any detector could do on these images (bond level, carbon). Source: <code>roleA_geometry/results/a2_noise_by_lag.csv</code></p>
@@ -211,7 +230,7 @@ footer{color:var(--mute);font-size:13px}
 <section class="band" id="model">
  <div class="wrap">
   <h2>Measured noise explains the bond lengths, not the angles</h2>
-  <p class="lead">Put a simulated Si‑C₃ site through measurement noise and fixed disorder, then compare with the 261 three-fold Si sites in the frames. Move the sliders; the grey bars are the data.</p>
+  <p class="lead">Put a simulated Si‑C₃ site through measurement noise and fixed disorder, then compare with the 261 three-fold Si sites in the frames. Move the sliders; the gray bars are the data.</p>
   <div class="grid2">
    <div>
     <div class="row"><div class="seg" id="omM"><button data-v="mace" class="on">MACE</button><button data-v="tersoff">Tersoff</button><button data-v="vff">VFF</button></div></div>
@@ -245,10 +264,10 @@ footer{color:var(--mute);font-size:13px}
    </div>
    <div class="card">
     <h3>C–C strain in shells around Si</h3>
-    <div class="row"><div class="seg" id="shC"><button data-v="supplied" class="on">Supplied centres</button><button data-v="refit">Image-only refit</button></div></div>
+    <div class="row"><div class="seg" id="shC"><button data-v="supplied" class="on">Supplied centers</button><button data-v="refit">Image-only refit</button></div></div>
     <div class="legend"><span><i class="sw" style="background:var(--ink);border-radius:2px"></i>STEM, 95% interval</span><span><i class="sw" style="background:var(--mace)"></i>MACE</span><span><i class="sw" style="background:var(--ters)"></i>Tersoff</span></div>
     <svg id="shChart" height="290"></svg>
-    <p class="note">Shell 1 is the C–C bonds touching Si's neighbours. Both models compress it; the frames show it stretched. Source: <code>roleC_simulation/results/step6_measured_shells.csv</code></p>
+    <p class="note">Shell 1 is the C–C bonds touching Si's neighbors. Both models compress it; the frames show it stretched. Source: <code>roleC_simulation/results/step6_measured_shells.csv</code></p>
    </div>
   </div>
   <h3 style="margin-top:28px">Every validation row</h3>
@@ -262,7 +281,7 @@ footer{color:var(--mute);font-size:13px}
  <div class="wrap grid2">
   <div>
    <h2>Cleaner sites close half the angle gap; 5.6° stays unexplained</h2>
-   <p>Si sites were labelled by surroundings: near holes, in 3- or 4-membered rings, at edges. Removing the messy ones narrows the C–Si–C angle spread from 21.5° toward the 10.4° MACE predicts, but not all the way.</p>
+   <p>Si sites were labeled by surroundings: near holes, in 3- or 4-membered rings, at edges. Removing the messy ones narrows the C–Si–C angle spread from 21.5° toward the 10.4° MACE predicts, but not all the way.</p>
    <div id="gapBars"></div>
    <p class="note">The blue mark is MACE's 10.4° with measured noise. Source: <code>roleC_simulation/results/step6_labels_gap.csv</code></p>
   </div>
@@ -275,7 +294,30 @@ footer{color:var(--mute);font-size:13px}
  </div>
 </section>
 
-<section class="band alt" id="dynamics">
+<section class="band alt" id="warner">
+ <div class="wrap">
+  <h2>Edge Si bonds run long, as the Warner group measured</h2>
+  <p class="lead">Chen et al. imaged Si bonded at graphene edges and measured longer Si–C bonds there than in the lattice. The edge sites in these frames show the same jump, and both potentials land close to it.</p>
+  <div class="grid2">
+   <div class="card">
+    <h3>Si–C length: clean lattice vs armchair-pentagon edge</h3>
+    <div class="legend"><span><i class="sw" style="background:var(--ink);border-radius:2px"></i>STEM, 95% interval</span><span><i class="sw" style="background:var(--warn);border-radius:2px"></i>Chen et al., TEM</span><span>▽ DFT</span><span><i class="sw" style="background:var(--mace)"></i>MACE</span><span><i class="sw" style="background:var(--ters)"></i>Tersoff</span></div>
+    <svg id="edgeChart" height="290"></svg>
+    <p class="note">Model values include the measured noise and are C–C-normalized like the data. Edge Si sits in the sheet plane, so its projected length is close to its true length; clean-lattice values are projected. Chen et al. imaged at 800 °C by TEM, while these frames are room-temperature STEM, so compare the trend more than the exact numbers. Source: <code>roleC_simulation/results/step6_labels_comparison.csv</code>, <code>step5_comparison.csv</code></p>
+   </div>
+   <div>
+    <div class="figs" id="edgeFigs"></div>
+    <h3>Defects the group mapped, used here</h3>
+    <p>Robertson et al. resolved graphene's vacancies, dislocations and pores atom by atom. Those structures show up in these frames too, as rings that aren't hexagons. They decide which Si sites count as clean, and Si near them moves more.</p>
+    <div class="row"><button id="showRings">Show defect rings in the viewer ↑</button></div>
+   </div>
+  </div>
+  <h3 style="margin-top:26px">Warner-group papers and how each is used</h3>
+  <ul class="refs" id="refList"></ul>
+ </div>
+</section>
+
+<section class="band" id="dynamics">
  <div class="wrap grid2">
   <div>
    <h2>Si near holes hops about twice as often as Si in clean lattice</h2>
@@ -292,10 +334,16 @@ footer{color:var(--mute);font-size:13px}
    <svg id="dyHist" height="300"></svg>
    <p class="note">Dashed lines mark lattice hop distances (1.42, 2.46, 2.84 Å). Only a mild excess sits near them, on top of a broad 0.5–1.1 Å continuum, so hops are only partly confirmed. Source: <code>roleA_geometry/results/a4_events.csv</code> (2.5 Å linking)</p>
   </div>
+  <div style="grid-column:1/-1">
+   <h3>Every hop, frame by frame</h3>
+   <p class="mute">Select a hop to jump the viewer to that frame, zoom in and highlight the Si's whole track. <span id="hopN"></span> hops at 2.5 Å linking.</p>
+   <div class="hops"><table class="tbl"><thead><tr><th>Frames</th><th>Step</th><th>Kind</th><th>Surroundings</th></tr></thead><tbody id="hopBody"></tbody></table></div>
+   <p class="note" id="hopNote">Source: <code>roleA_geometry/results/a4_events.csv</code>, <code>a4_tracks.csv</code></p>
+  </div>
  </div>
 </section>
 
-<section class="band" id="stress">
+<section class="band alt" id="stress">
  <div class="wrap">
   <h2>No reasonable force constants make the strain next to Si positive</h2>
   <p class="lead">Role B fitted a small force field to MACE, then varied every stiffness by ±50% and the Si–C length by ±0.1 Å: 125 versions, each run through the same measurement model.</p>
@@ -312,10 +360,28 @@ footer{color:var(--mute);font-size:13px}
      <div class="fig bad"><b>11.2°</b><span>Widest C–Si–C spread any version reaches; clean STEM 16.0°</span></div>
      <div class="fig"><b>1.655 Å</b><span>3D bond the force field needs to match STEM; DFT 1.762</span></div>
     </div>
-    <p>So the strain sign and the angle spread are unlikely to be interaction-law errors. More likely causes are how centres are found next to the bright Si and mixed local environments.</p>
-    <details class="more"><summary>Why 1.655 Å isn't a measured bond length</summary><div><p>The projected length mixes bond length and buckling. This force field buckles too little (Si 0.69 Å above its neighbours vs MACE 0.85 Å), so it had to shorten the bond to match the frames. MACE matches without any change.</p><svg id="dgChart" height="260"></svg><p class="note">Each line is one angle-to-bond stiffness ratio; shaded band is the clean-site target. Source: <code>roleB_model/results/r0_degeneracy.csv</code></p></div></details>
+    <p>So the strain sign and the angle spread are unlikely to be interaction-law errors. More likely causes are how centers are found next to the bright Si and mixed local environments.</p>
+    <details class="more"><summary>Why 1.655 Å isn't a measured bond length</summary><div><p>The projected length mixes bond length and buckling. This force field buckles too little (Si 0.69 Å above its neighbors vs MACE 0.85 Å), so it had to shorten the bond to match the frames. MACE matches without any change.</p><svg id="dgChart" height="260"></svg><p class="note">Each line is one angle-to-bond stiffness ratio; shaded band is the clean-site target. Source: <code>roleB_model/results/r0_degeneracy.csv</code></p></div></details>
    </div>
   </div>
+ </div>
+</section>
+
+<section class="band" id="export">
+ <div class="wrap grid2">
+  <div>
+   <h2>Take the law with you</h2>
+   <p>The Si–C and C–C law as a small Python module, with U(r), F(r) and k and nothing beyond the standard library. A JSON report holds the parameters, calibration, noise model, validation table and references.</p>
+   <div class="row"><button id="cpPy">Copy potentials.py</button><button id="cpRep">Copy report JSON</button><span id="cpMsg" class="mute small" aria-live="polite"></span></div>
+   <p id="dlRow" hidden><a href="potentials.py" download>Download potentials.py</a> · <a href="force_field_report.json" download>Download force_field_report.json</a></p>
+   <pre><code>from potentials import morse_potential, morse_force, stiffness
+
+morse_potential(1.90, "SiC")   # eV, relative to the minimum
+morse_force(1.90, "SiC")       # eV/Å, positive = repulsive
+stiffness("SiC")               # eV/Å², 17.52 for MACE</code></pre>
+   <p class="note">Both files are generated by <code>build_data.py</code> from the saved Morse fits, so they always match the charts above.</p>
+  </div>
+  <div class="card"><h3>potentials.py</h3><pre id="pySrc">Loading…</pre></div>
  </div>
 </section>
 
@@ -327,15 +393,15 @@ footer{color:var(--mute);font-size:13px}
   </div>
   <div>
    <h2>What fails</h2>
-   <p>C–C strain next to Si has the wrong sign. The C–Si–C angle spread is too narrow by 5.6° on clean sites. Image-only centres push the Si–C median above MACE. The absolute stiffness scale is about 21% soft.</p>
+   <p>C–C strain next to Si has the wrong sign. The C–Si–C angle spread is too narrow by 5.6° on clean sites. Image-only centers push the Si–C median above MACE. The absolute stiffness scale is about 21% soft.</p>
   </div>
   <div>
    <h2>Where to look</h2>
-   <p>Full argument in <code>SUBMISSION.md</code>, narrative in <code>roleC_simulation/WRITEUP.md</code>, records in each role's <code>NOTES.md</code>. Every chart here reads saved results; rebuild with <code>explorer/build_data.py</code>.</p>
+   <p>Full argument in <code>SUBMISSION.md</code>, narrative in <code>roleC_simulation/WRITEUP.md</code>, records in each role's <code>NOTES.md</code>. Every chart here reads saved results; rebuild with <code>explorer/build_data.py</code>. The law is also exported as <code>potentials.py</code> (see Export).</p>
   </div>
  </div>
 </section>
-<footer class="band"><div class="wrap">STEM data: 50 HAADF frames of Si-doped graphene (Valleti, Ziatdinov &amp; Kalinin, Sci. Adv. 2021). Distances are C–C-normalised (bulk C–C median = 1.42 Å).</div></footer>
+<footer class="band"><div class="wrap">STEM data: 50 HAADF frames of Si-doped graphene from S. V. Kalinin, O. Dyck, S. Jesse &amp; M. Ziatdinov, <i>Science Advances</i> 7, eabd5084 (2021), <a href="https://doi.org/10.1126/sciadv.abd5084">doi:10.1126/sciadv.abd5084</a>. Distances are C–C-normalized (bulk C–C median = 1.42 Å).</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
@@ -366,14 +432,14 @@ const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1
 const rstd=a=>{const m=median(a);return 1.4826*median(a.map(v=>Math.abs(v-m)))};
 
 /* ---------- pipeline ---------- */
-const PIPE=[['#precision','Precision','Role A · noise per atom'],['#law','Interaction law','Role C · MACE & Tersoff scans'],['#projection','Projection','Role C · buckled Si‑C₃'],['#model','Noise model','Role C · measured noise'],['#scorecard','Scorecard','Every prediction vs data'],['#environments','Environments','Role A · site labels'],['#dynamics','Dynamics','Role A · Si hops'],['#stress','Stress test','Role B · 125 force fields']];
+const PIPE=[['#precision','Precision','Role A · noise per atom'],['#law','Interaction law','Role C · MACE & Tersoff scans'],['#projection','Projection','Role C · buckled Si‑C₃'],['#model','Noise model','Role C · measured noise'],['#scorecard','Scorecard','Every prediction vs data'],['#environments','Environments','Role A · site labels'],['#warner','Edges & defects','Warner-group studies'],['#dynamics','Dynamics','Role A · Si hops'],['#stress','Stress test','Role B · 125 force fields'],['#export','Export','potentials.py & report']];
 $('pipe').innerHTML=PIPE.map(p=>`<a href="${p[0]}">${p[1]}<small>${p[2]}</small></a>`).join('');
 const navLinks=[...document.querySelectorAll('#navs a')];
 const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){navLinks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}})},{rootMargin:'-40% 0px -55% 0px'});
 navLinks.forEach(a=>{const s=document.querySelector(a.getAttribute('href'));if(s)io.observe(s)});
 
 /* ---------- viewer ---------- */
-const V={f:0,z:1,cx:256,cy:256,atoms:null,imgs:[],bonds:null,play:false,hover:-1,o:{atoms:false,bonds:false,labels:false,tracks:false}};
+const V={f:0,z:1,cx:256,cy:256,atoms:null,imgs:[],bonds:null,play:false,hover:-1,hl:null,spd:350,o:{atoms:false,bonds:false,labels:false,tracks:false,rings:false}};
 const cv=$('cv'),ctx=cv.getContext('2d');
 const LABCOL={far:'#ff5a87',Si_cluster:'#e0b44a',bulk_SiC3:'#ff5a87',edge_zigzag:'#00a888',edge_armchair_pentagon:'#33d6c0',edge_armchair_hexagon:'#33d6c0',near_amorphous:'#b48cff',other:'#ff9db8'};
 const LABNAME={Si_cluster:'Si cluster',bulk_SiC3:'clean Si‑C₃',edge_zigzag:'zigzag edge',edge_armchair_pentagon:'armchair-pentagon edge',edge_armchair_hexagon:'armchair-hexagon edge',near_amorphous:'near amorphous patch',other:'other Si site',C:'carbon'};
@@ -388,17 +454,23 @@ function drawV(){const W=cv.width;ctx.fillStyle='#000';ctx.fillRect(0,0,W,W);if(
  const F=frameAtoms(V.f),p=F._p,si=F._si,d=devicePixelRatio||1;
  if(V.o.bonds){ctx.lineWidth=1.2*d;ctx.strokeStyle='rgba(127,184,255,.55)';ctx.beginPath();for(let k=0;k<F._b.length;k+=2){const i=F._b[k],j=F._b[k+1];if(si[i]||si[j])continue;ctx.moveTo(ox+p[2*i+1]*s,oy+p[2*i]*s);ctx.lineTo(ox+p[2*j+1]*s,oy+p[2*j]*s)}ctx.stroke();ctx.strokeStyle='rgba(255,90,135,.85)';ctx.lineWidth=1.6*d;ctx.beginPath();for(let k=0;k<F._b.length;k+=2){const i=F._b[k],j=F._b[k+1];if(!(si[i]||si[j]))continue;ctx.moveTo(ox+p[2*i+1]*s,oy+p[2*i]*s);ctx.lineTo(ox+p[2*j+1]*s,oy+p[2*j]*s)}ctx.stroke()}
  if(V.o.atoms){const r=Math.max(1.2,.9*s);ctx.fillStyle='rgba(127,184,255,.8)';ctx.beginPath();for(let i=0;i<F._n;i++){if(si[i])continue;const x=ox+p[2*i+1]*s,y=oy+p[2*i]*s;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7)}ctx.fill();}
+ if(V.o.rings&&F.ring){const RCOL=['#ff6b6b','#e0b44a','#b48cff','#33d6c0','#8a96a8'],cls=f=>f&4?0:f&1?1:f&2?2:f&8?3:f&16?4:-1,r=Math.max(1.8*d,1.2*s);for(let k=0;k<5;k++){ctx.beginPath();for(let i=0;i<F._n;i++){if(si[i]||cls(F.ring[i])!==k)continue;const x=ox+p[2*i+1]*s,y=oy+p[2*i]*s;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7)}if(k===4){ctx.strokeStyle=RCOL[k];ctx.lineWidth=1.2*d;ctx.stroke()}else{ctx.fillStyle=RCOL[k];ctx.fill()}}}
  if(V.o.atoms||V.o.labels){for(const i of F.si){const x=ox+p[2*i+1]*s,y=oy+p[2*i]*s;const lab=V.atoms.labels[F.lab[i]];ctx.beginPath();ctx.arc(x,y,Math.max(3*d,2.2*s),0,7);if(V.o.labels){ctx.fillStyle=LABCOL[lab]||'#ff5a87';ctx.fill();ctx.lineWidth=1.5*d;ctx.strokeStyle='#000';ctx.stroke()}else{ctx.lineWidth=2*d;ctx.strokeStyle='#ff5a87';ctx.stroke()}}}
  if(V.o.tracks){const T=V.trackBy;ctx.lineWidth=2*d;for(const id in T){const pts=T[id].filter(q=>q.frame<=V.f&&q.frame>=V.f-8);if(pts.length<1)continue;ctx.strokeStyle='rgba(0,168,136,.9)';ctx.beginPath();pts.forEach((q,k)=>{const x=ox+q.col*s,y=oy+q.row*s;k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();const q=pts[pts.length-1];if(q.frame===V.f){ctx.fillStyle='#00a888';ctx.beginPath();ctx.arc(ox+q.col*s,oy+q.row*s,3*d,0,7);ctx.fill()}}}
+ if(V.hl!=null&&V.trackBy&&V.trackBy[V.hl]){const P=V.trackBy[V.hl];ctx.strokeStyle='#fff';ctx.lineWidth=3*d;ctx.beginPath();P.forEach((q,k)=>{const x=ox+q.col*s,y=oy+q.row*s;k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.fillStyle='#fff';P.forEach(q=>{ctx.beginPath();ctx.arc(ox+q.col*s,oy+q.row*s,2*d,0,7);ctx.fill()});const q=P.find(q=>q.frame===V.f);if(q){ctx.lineWidth=2.5*d;ctx.beginPath();ctx.arc(ox+q.col*s,oy+q.row*s,Math.max(8*d,4*s),0,7);ctx.stroke()}}
  if(V.hover>=0){const i=V.hover,x=ox+p[2*i+1]*s,y=oy+p[2*i]*s;ctx.strokeStyle='#fff';ctx.lineWidth=2*d;ctx.beginPath();ctx.arc(x,y,Math.max(5*d,3*s),0,7);ctx.stroke();for(const [j] of F._nb[i]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ox+p[2*j+1]*s,oy+p[2*j]*s);ctx.stroke()}}
  $('hud').textContent=`Frame ${V.f+1} · ${F._n-F.si.length} C · ${F.si.length} Si`;
  const nm=10/V.atoms.scale_A_per_px*s/(devicePixelRatio||1);$('scalebar').style.width=nm+'px';
 }
 function setF(f){V.f=(f+50)%50;$('frame').value=V.f;$('fno').textContent=`frame ${V.f+1}/50`;drawV()}
 $('frame').addEventListener('input',e=>setF(+e.target.value));
-let timer=null;function setPlay(on){V.play=on;$('play').textContent=on?'❚❚ Pause':'▶ Play';clearInterval(timer);if(on)timer=setInterval(()=>setF(V.f+1),350)}
+let timer=null;function setPlay(on){V.play=on;$('play').textContent=on?'❚❚ Pause':'▶ Play';clearInterval(timer);if(on)timer=setInterval(()=>setF(V.f+1),V.spd)}
 $('play').addEventListener('click',()=>setPlay(!V.play));
-['atoms','bonds','labels','tracks'].forEach(k=>{const el=$('o'+k[0].toUpperCase()+k.slice(1));el.addEventListener('change',()=>{V.o[k]=el.checked;drawV()})});
+const OV=['atoms','bonds','labels','tracks','rings'],oid=k=>'o'+k[0].toUpperCase()+k.slice(1);
+function setO(k,on){V.o[k]=on;$(oid(k)).checked=on;if(k==='rings')$('ringLeg').hidden=!on}
+OV.forEach(k=>$(oid(k)).addEventListener('change',e=>{setO(k,e.target.checked);drawV()}));
+$('speed').addEventListener('change',e=>{V.spd=+e.target.value;if(V.play)setPlay(true)});
+$('hlClear').addEventListener('click',()=>{V.hl=null;$('hlClear').hidden=true;document.querySelectorAll('#hopBody tr.sel').forEach(x=>x.classList.remove('sel'));drawV()});
 function setZ(z,cx,cy){V.z=+z;if(cx!=null){V.cx=cx;V.cy=cy}const h=256/V.z;V.cx=Math.min(512-h,Math.max(h,V.cx));V.cy=Math.min(512-h,Math.max(h,V.cy));document.querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z===V.z));drawV()}
 const seg2=document.querySelector('.seg[aria-label=Zoom]');seg2.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setZ(b.dataset.z)});
 let drag=null;
@@ -410,22 +482,24 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),d=devic
  if(best<0){hideTip();return}
  const isSi=F._si[best],lab=V.atoms.labels[F.lab[best]]??'';const nbs=F._nb[best].slice().sort((a,b)=>a[1]-b[1]);
  const tr=isSi?V.atoms.tracks.find(t=>t.frame===V.f&&Math.abs(t.row-p[2*best])<1.5&&Math.abs(t.col-p[2*best+1])<1.5):null;
- showTip(`<b>${isSi?'Silicon':'Carbon'}</b>${isSi&&lab?' · '+esc(LABNAME[lab]||lab):''}<br>${nbs.length} neighbour${nbs.length===1?'':'s'}${nbs.length?': '+nbs.map(([j,dd])=>`${F._si[j]?'Si':'C'} ${dd.toFixed(2)} Å`).join(', '):''}${tr?`<br>Track ${tr.track_id} · ${esc(tr.env.replace('_',' '))}`:''}`,e)});
+ showTip(`<b>${isSi?'Silicon':'Carbon'}</b>${isSi&&lab?' · '+esc(LABNAME[lab]||lab):''}<br>${nbs.length} neighbor${nbs.length===1?'':'s'}${nbs.length?': '+nbs.map(([j,dd])=>`${F._si[j]?'Si':'C'} ${dd.toFixed(2)} Å`).join(', '):''}${tr?`<br>Track ${tr.track_id} · ${esc(tr.env.replace('_',' '))}`:''}${ringTxt(F.ring?F.ring[best]:0)}`,e)});
 cv.addEventListener('pointerleave',()=>{hideTip();if(V.hover>=0){V.hover=-1;drawV()}});
 cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;const {s,ox,oy}=view();setZ(V.z>=4?1:V.z*2,((e.clientX-r.left)*d-ox)/s,((e.clientY-r.top)*d-oy)/s)});
 new ResizeObserver(sizeCv).observe(cv);
 
+const ringTxt=f=>{const r=[[4,'3–4'],[1,'5'],[2,'7'],[8,'8+']].filter(([b])=>f&b).map(x=>x[1]);return (r.length?`<br>In ${r.join(', ')}-membered rings`:'')+(f&16?'<br>On a hole edge':'')};
 const TOUR=[
  ['A raw frame','One of 50 HAADF frames. Brightness scales with atomic number, so the 14 to 29 silicon atoms per frame glow far brighter than carbon (Z = 6). Each frame took about 33 s.',{},1],
- ['Detected atoms','A neural network found 1,300 to 2,000 carbon centres (blue) and the silicon (pink rings) in every frame. These centres are the raw data for everything that follows.',{atoms:1},1],
+ ['Detected atoms','A neural network found 1,300 to 2,000 carbon centers (blue) and the silicon (pink rings) in every frame. These centers are the raw data for everything that follows.',{atoms:1},1],
  ['The bond graph','Atoms closer than a cutoff are bonded: 1.90 Å for C–C, 2.15 Å for Si–C. Zoomed in, the Si–C bonds (pink) are what the interaction law has to explain. Hover an atom to see its bond lengths.',{atoms:1,bonds:1},2],
- ['Silicon environments','Each Si is labelled by its surroundings: clean lattice, near holes or amorphous patches, at edges, or in clusters. The cleanest sites give the fairest test of the law.',{labels:1},1],
- ['Silicon on the move','Si atoms hop between frames, driven by the electron beam. Tracks show the last eight frames for each Si. Press Play.',{tracks:1,labels:1},1],
+ ['Silicon environments','Each Si is labeled by its surroundings: clean lattice, near holes or amorphous patches, at edges, or in clusters. The cleanest sites give the fairest test of the law.',{labels:1},1],
+ ['Defect rings',"Rings that aren't hexagons mark defects: 5- and 7-membered rings from vacancies and dislocations, 3- and 4-membered rings, and atoms on hole edges. Robertson et al. in the Warner group mapped these structures atom by atom. Si inside them is left out of the clean-site test.",{rings:1,labels:1},1],
+ ['Silicon on the move','Si atoms hop between frames, driven by the electron beam. Tracks show the last eight frames for each Si. Change the speed or pick a single hop in the Dynamics section.',{tracks:1,labels:1},1,1],
  ['Now scroll down','Each stage below is one step of the analysis: how precise the positions are, the simulated law, how it projects, and where it passes or fails.',{atoms:1,labels:1},1]];
-let ts=0;function tour(i){ts=Math.max(0,Math.min(TOUR.length-1,i));const [t,p,o,z]=TOUR[ts];$('tourT').textContent=t;$('tourP').textContent=p;$('tStep').textContent=`${ts+1} of ${TOUR.length}`;
- ['atoms','bonds','labels','tracks'].forEach(k=>{V.o[k]=!!o[k];$('o'+k[0].toUpperCase()+k.slice(1)).checked=!!o[k]});
+let ts=0;function tour(i){ts=Math.max(0,Math.min(TOUR.length-1,i));const [t,p,o,z,pl]=TOUR[ts];$('tourT').textContent=t;$('tourP').textContent=p;$('tStep').textContent=`${ts+1} of ${TOUR.length}`;
+ OV.forEach(k=>setO(k,!!o[k]));
  if(z>1&&V.atoms){const F=frameAtoms(V.f),i0=F.si.find(i=>V.atoms.labels[F.lab[i]]==='other')??F.si[0];setZ(z,F._p[2*i0+1],F._p[2*i0])}else setZ(1,256,256);
- if(ts===4&&!V.play)setPlay(true);if(ts!==4&&V.play)setPlay(false);
+ if(pl&&!V.play)setPlay(true);if(!pl&&V.play)setPlay(false);
  $('tPrev').disabled=ts===0;$('tNext').textContent=ts===TOUR.length-1?'Go to Precision ↓':'Next →'}
 $('tPrev').addEventListener('click',()=>tour(ts-1));
 $('tNext').addEventListener('click',()=>{if(ts===TOUR.length-1)location.hash='#precision';else tour(ts+1)});
@@ -437,7 +511,7 @@ function initData(){
  /* precision */
  const S=D.noise.summary,g=q=>S.find(r=>r.coords==='supplied'&&r.quantity===q),gr=q=>S.find(r=>r.coords==='refit'&&r.quantity===q),I=D.noise.image;
  const ic=I.find(r=>r.species==='C'),is=I.find(r=>r.species==='Si');
- $('precFigs').innerHTML=[[fmt(g('sigma_C').value,3)+' Å','Carbon noise, supplied centres'],[fmt(g('sigma_Si').value,3)+' Å','Silicon noise, supplied centres'],[fmt(ic.crlb_per_axis_A_approx,3)+' Å','Best possible for one carbon from the image (SNR '+fmt(ic.peak_snr,1)+')'],[fmt(gr('sigma_C').value,3)+' Å','Carbon noise when refit from pixels alone']].map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
+ $('precFigs').innerHTML=[[fmt(g('sigma_C').value,3)+' Å','Carbon noise, supplied centers'],[fmt(g('sigma_Si').value,3)+' Å','Silicon noise, supplied centers'],[fmt(ic.crlb_per_axis_A_approx,3)+' Å','Best possible for one carbon from the image (SNR '+fmt(ic.peak_snr,1)+')'],[fmt(gr('sigma_C').value,3)+' Å','Carbon noise when refit from pixels alone']].map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
  const L=D.noise.locking.filter(r=>r.coords==='supplied').concat(D.noise.locking.filter(r=>r.coords==='refit'));
  $('lockBars').innerHTML=L.map(r=>`<div class="hbar"><span>${r.species==='C'?'Carbon':'Silicon'}, ${r.coords}</span><div class="t"><div class="f" style="width:${r.frac_near_0_or_half/0.4*100}%;background:${r.coords==='supplied'?'var(--warn)':'var(--ink)'}"></div><div class="m" style="left:${0.2/0.4*100}%;background:var(--mute)"></div></div><output>${(r.frac_near_0_or_half*100).toFixed(0)}%</output></div>`).join('');
  const LAGC=[['bulk C–C','var(--c)'],['Si–C 3-fold','var(--si)'],['Si–C 2-fold','var(--warn)']];
@@ -483,12 +557,12 @@ function initData(){
   if(t>0.05){const yb=cy-(0*Math.sin(t))*sc;}
   bonds.sort((a,b)=>(P[b[0]].dz+P[b[1]].dz)-(P[a[0]].dz+P[a[1]].dz)).forEach(([i,j,si])=>svg.append('line').attr('x1',P[i].x).attr('y1',P[i].y).attr('x2',P[j].x).attr('y2',P[j].y).attr('stroke',si?'var(--si)':'#7f8ea3').attr('stroke-width',si?4:3).attr('stroke-linecap','round'));
   P.map((p,i)=>({p,i})).sort((a,b)=>b.p.dz-a.p.dz).forEach(({p,i})=>{const isSi=i===S.si;svg.append('circle').attr('cx',p.x).attr('cy',p.y).attr('r',isSi?sc*0.42:sc*0.26).attr('fill',isSi?'var(--si)':S.nbrs.includes(i)?'#b9c9de':'#6b7a8f').attr('stroke','var(--panel2)').attr('stroke-width',2)
-   .on('pointermove',e=>showTip(isSi?`<b>Silicon</b><br>${fmt(S.dz_nbrs)} Å above its neighbours`:`<b>Carbon</b>${S.nbrs.includes(i)?' (Si neighbour)':''}<br>height ${fmt(p.Z,3)} Å relative to Si`,e)).on('pointerleave',hideTip)});
+   .on('pointermove',e=>showTip(isSi?`<b>Silicon</b><br>${fmt(S.dz_nbrs)} Å above its neighbors`:`<b>Carbon</b>${S.nbrs.includes(i)?' (Si neighbor)':''}<br>height ${fmt(p.Z,3)} Å relative to Si`,e)).on('pointerleave',hideTip)});
   const sP=P[S.si],n0=P[S.nbrs[0]];svg.append('text').attr('x',sP.x).attr('y',sP.y-sc*0.6).attr('text-anchor','middle').style('fill','var(--ink)').text('Si');
   svg.append('text').attr('x',10).attr('y',18).text(t<0.1?'Top view: what the microscope sees':t>1.45?'Side view':'Tilted view');
  });
- const strInfo=()=>{const me=onVal('strM'),S=D.structures[me];$('strKv').innerHTML=[['3D Si–C bond',fmt(S.SiC_3D)+' Å'],['Si height above neighbours',fmt(S.dz_nbrs)+' Å'],['Projected Si–C',fmt(S.SiC_proj)+' Å'],['Projected, C–C-normalised',fmt(S.SiC_proj_norm)+' Å'],['STEM, clean sites','1.580 [1.569, 1.594] Å'],['STEM, all 3-fold','1.601 [1.584, 1.609] Å']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
-  $('strNote').textContent=me==='vff'?'This version was forced onto the STEM length. It under-buckles, so it needs a 1.655 Å bond, 0.11 Å below DFT: a model failure, not a measured bond length.':me==='tersoff'?'Tersoff buckles less and has longer C–C bonds; after normalising to C–C = 1.42 Å its projected Si–C falls below the data.':'MACE: 1.804 Å bond, 0.852 Å height gives √(1.804² − 0.852²) ≈ 1.590 Å projected (DFT 1.557 Å).'};
+ const strInfo=()=>{const me=onVal('strM'),S=D.structures[me];$('strKv').innerHTML=[['3D Si–C bond',fmt(S.SiC_3D)+' Å'],['Si height above neighbors',fmt(S.dz_nbrs)+' Å'],['Projected Si–C',fmt(S.SiC_proj)+' Å'],['Projected, C–C-normalized',fmt(S.SiC_proj_norm)+' Å'],['STEM, clean sites','1.580 [1.569, 1.594] Å'],['STEM, all 3-fold','1.601 [1.584, 1.609] Å']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('strNote').textContent=me==='vff'?'This version was forced onto the STEM length. It under-buckles, so it needs a 1.655 Å bond, 0.11 Å below DFT: a model failure, not a measured bond length.':me==='tersoff'?'Tersoff buckles less and has longer C–C bonds; after normalizing to C–C = 1.42 Å its projected Si–C falls below the data.':'MACE: 1.804 Å bond, 0.852 Å height gives √(1.804² − 0.852²) ≈ 1.590 Å projected (DFT 1.557 Å).'};
  seg('strM',()=>{strDraw();strInfo()});$('tilt').addEventListener('input',strDraw);strInfo();
 
  /* observation model */
@@ -550,29 +624,7 @@ function initData(){
  seg('shC',shDraw);
 
  /* validation rows */
- const VR=[
-  ['Si–C Morse r₀','constrained MACE scan','DFT 1.762 Å (Susi et al.)','1.804 Å (+2.4%)','ok','✓ (~3%)','roleC_simulation/results/step4_morse.csv, step5_comparison.csv'],
-  ['Si–C / C–C stiffness ratio','Morse / Hessian','Tersoff ratio about 0.54','MACE 0.53 / 0.58','ok','✓','roleC_simulation/results/step4_stiffness.csv'],
-  ['Projected Si–C, noise-free','MACE Si‑C₃ geometry','DFT projected 1.557 Å','1.590 Å (+2%)','ok','✓','roleC_simulation/results/step3_projection.csv'],
-  ['Graphene modulus','MACE cell strain','342 ± 50 N/m','267 N/m (−21%)','no','✗ scale','roleC_simulation/results/step5_comparison.csv'],
-  ['Carbon noise, supplied centres','same bond, frame gap 1','image limit 0.139 Å','0.049 [0.047, 0.051] Å','mid','reference (detector prior)','roleA_geometry/results/a2_summary.csv'],
-  ['Carbon noise, image-only refit','same','image limit 0.139 Å','0.138 Å','ok','✓','roleA_geometry/results/a1_image_information.csv, a2_summary.csv'],
-  ['Bulk C–C spread','MACE + measured noise and disorder','STEM 0.089 Å','0.084 Å','ok','✓','roleC_simulation/results/step6_measured_comparison.csv'],
-  ['Bulk C–C–C spread','same','STEM 6.27°','5.40° (86%)','ok','✓','same'],
-  ['3-fold Si–C median','same, supplied centres','STEM 1.601 [1.584, 1.609]','MACE 1.591 / Tersoff 1.556','ok','✓ MACE / ✗ Tersoff','same'],
-  ['Clean-site Si–C','same vs site labels','STEM 1.580 [1.569, 1.594]','MACE 1.591','ok','✓','roleC_simulation/results/step6_labels_comparison.csv'],
-  ['C–Si–C spread, all 3-fold','same','STEM 21.5°','MACE 10.4°','no','✗','roleC_simulation/results/step6_measured_comparison.csv'],
-  ['C–Si–C spread, clean sites','same','STEM 16.0° [12.6, 17.9]','MACE 10.4°','no','✗ (5.6° left)','roleC_simulation/results/step6_labels_gap.csv'],
-  ['Armchair-pentagon Si–C','site label, n = 15 (indicative)','STEM 1.816 [1.777, 1.843]; Chen et al. 1.94 ± 0.10','MACE 1.841 / Tersoff 1.794 with measured noise','ok','✓ both; doesn\'t discriminate','roleC_simulation/results/step6_labels_comparison.csv'],
-  ['Shell-1 C–C strain','static projection','STEM +2.78% [1.94, 3.39]','MACE −3.14%','no','✗','roleC_simulation/results/step6_measured_shells.csv'],
-  ['Shell-1, image-only centres','refit, fixed bond graph','+0.86% [−0.74, 1.90]','still ≠ −3%','no','✗','roleA_geometry/results/a1_comparison.csv'],
-  ['Max shell-1 under force-field retuning','Role B, ±50% stiffness, ±0.1 Å r₀, Si–C in clean CI','STEM +2.8%','−2.15% (all 125 sets −3.6% to −1.3%)','mid','supports measurement, not law error','roleB_model/results/falsification.csv'],
-  ['Max C–Si–C spread under retuning','same, measured noise','clean STEM 16.0°','11.2°','no','✗ constants can\'t explain','same'],
-  ['VFF 3D Si–C after matching STEM','Role B VFF (under-buckles)','DFT 1.762 / MACE 1.804','1.655 Å','no','✗ degeneracy, not a STEM r₀','roleB_model/NOTES.md'],
-  ['Si–C median, image-only centres','refit','1.626 [1.613, 1.638] / clean 1.623 [1.607, 1.654]','MACE 1.586','no','✗ estimator','roleA_geometry/results/a1_comparison.csv'],
-  ['Si hops are real','step-length histogram','peaks at 1.42 / 2.46 Å','mild excess over a 0.5–1.1 Å continuum','mid','partial','roleA_geometry/results/a4_events.csv'],
-  ['Hop share near holes vs interior','2.5 Å linking, block bootstrap','difference ≠ 0','22.8% vs 11.5%; +11 points [2.5, 21]','ok','✓','roleA_geometry/results/a4_events.csv'],
-  ['Hop share vs linking radius','1.5 and 2.5 Å','stable result','11% vs 18% of matched steps','no','✗ radius-dependent','roleA_geometry/results/a4_rates.csv']];
+ const VR=D.validation.rows.map(r=>[r.result,r.method,r.reference,r.value,r.cls,r.verdict,r.source]);
  const vRender=f=>{$('vRows').innerHTML=VR.filter(r=>f==='all'||r[4]===f).map(r=>`<details><summary><span><b>${esc(r[0])}</b><br><span class="small mute">${esc(r[3])}</span></span><span class="badge ${r[4]}">${esc(r[5])}</span></summary><div><dl class="kv"><dt>Method</dt><dd>${esc(r[1])}</dd><dt>Tested against</dt><dd>${esc(r[2])}</dd><dt>Source</dt><dd><code>${esc(r[6])}</code></dd></dl></div></details>`).join('')};
  seg('vFilt',vRender);vRender('all');
 
@@ -620,17 +672,62 @@ function initData(){
    svg.selectAll(null).data(R).join('circle').attr('cx',r=>x(r.r0_SiC)).attr('cy',r=>y(r.proj_SiC_median)).attr('r',4).attr('fill',cs(q)).on('pointermove',(e,r)=>showTip(`Angle/bond stiffness ratio ${fmt(q,3)}<br>r₀ ${fmt(r.r0_SiC)} Å → 3D bond ${fmt(r.SiC_3D)} Å<br>Si height ${fmt(r.Si_height_nbrs)} Å · projected ${fmt(r.proj_SiC_median)} Å`,e)).on('pointerleave',hideTip)})});
  document.querySelector('#stress details').addEventListener('toggle',()=>charts.forEach(f=>f()));
 
+
+ /* calibration */
+ const CA=D.calibration;
+ $('calFigs').innerHTML=[[CA.ratio.toFixed(3),'2nd/1st neighbor ratio · √3 = '+CA.sqrt3.toFixed(3)],[CA.scale_used_A_per_px.toFixed(4)+' Å/px','Pixel size (from the peak: '+CA.scale_peak_A_per_px.toFixed(4)+')'],[CA.field_of_view_nm.toFixed(2)+' nm','Field of view across 512 px']].map(([b,t])=>`<div class="fig"><b>${b}</b><span>${t}</span></div>`).join('');
+ chart('calChart',(svg,w,h)=>{svg.selectAll('*').remove();const m={l:40,r:10,t:10,b:32},pts=CA.mid_px.map((v,i)=>[v,CA.g[i]]);const x=d3.scaleLinear([5,19],[m.l,w-m.r]),y=d3.scaleLinear([0,1.08],[h-m.b,m.t]);axes(svg,x,y,w,h,m,'C–C pair distance (px)',null,null,3);
+  svg.append('path').attr('d',d3.line().x(q=>x(q[0])).y(q=>y(q[1]))(pts)).attr('fill','none').attr('stroke','var(--c)').attr('stroke-width',2);
+  [[CA.peak1_px,'1st neighbor',1],[CA.peak2_px,'2nd neighbor',-1]].forEach(([v,t,sd])=>{svg.append('line').attr('x1',x(v)).attr('x2',x(v)).attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--ink)').attr('stroke-dasharray','4 3').attr('opacity',.7);svg.append('text').attr('x',x(v)+4*sd).attr('y',m.t+12).attr('text-anchor',sd>0?'start':'end').style('fill','var(--ink)').text(`${t} ${v.toFixed(2)} px`)});
+  const cr=svg.append('line').attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--mute)').attr('opacity',0);
+  svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',w-m.l-m.r).attr('height',h-m.t-m.b).attr('fill','transparent').on('pointermove',e=>{const v=x.invert(d3.pointer(e)[0]);cr.attr('x1',x(v)).attr('x2',x(v)).attr('opacity',1);showTip(`${v.toFixed(2)} px = ${(v*CA.scale_used_A_per_px).toFixed(3)} Å`,e)}).on('pointerleave',()=>{hideTip();cr.attr('opacity',0)})})();
+
+ /* edges (Chen et al.) */
+ const EG=D.edges,eb=EG.bulk,ep=EG.pentagon;
+ $('edgeFigs').innerHTML=[['+'+(ep.stem-eb.stem).toFixed(2)+' Å','Edge minus clean-lattice Si–C in the STEM frames'],['+'+(ep.mace-eb.mace).toFixed(2)+' / +'+(ep.tersoff-eb.tersoff).toFixed(2)+' Å','Same jump in MACE / Tersoff with measured noise'],[`${ep.chen_angle.value} ± ${ep.chen_angle_err}°`,`Edge C–Si–C angle, Chen et al. · MACE ${ep.chen_angle.mace.toFixed(1)}°, Tersoff ${ep.chen_angle.tersoff.toFixed(1)}° (relaxed)`]].map(([b,t])=>`<div class="fig"><b>${b}</b><span>${t}</span></div>`).join('');
+ chart('edgeChart',(svg,w,h)=>{svg.selectAll('*').remove();const m={l:84,r:14,t:4,b:44};const R=[['bulk','Clean lattice Si‑C₃',eb],['pentagon','Armchair-pentagon edge',ep]];const y=d3.scaleBand(R.map(r=>r[0]),[m.t,h-m.b]).padding(0.12),x=d3.scaleLinear([1.45,2.1],[m.l,w-m.r]);
+  svg.append('g').attr('class','gridl').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(-(h-m.b-m.t)).tickFormat('')).call(q=>q.select('.domain').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(6));
+  R.forEach(([k,name,r])=>{const y0=y(k),yr=y0+36,yc=y0+60,ym=y0+84;[[yr,'reference'],[yc,'STEM'],[ym,'models']].forEach(([yy,t])=>svg.append('text').attr('x',m.l-10).attr('y',yy+4).attr('text-anchor','end').attr('font-size',11).text(t));const hd=svg.append('text').attr('x',m.l).attr('y',y0+14);hd.append('tspan').style('fill','var(--ink)').attr('font-weight',600).text(name);hd.append('tspan').text(`  n = ${r.n}${k==='pentagon'?', indicative':''}`);
+   const dft=k==='bulk'?r.dft_proj.value:r.chen_dft;
+   const tipH=`<b>${name}</b><br>STEM ${fmt(r.stem)} [${fmt(r.lo)}, ${fmt(r.hi)}] Å`+(k==='pentagon'?`<br>Chen et al. ${r.chen.value.toFixed(2)} ± ${r.chen_err.toFixed(2)} Å (TEM, 800 °C)`:'')+`<br>DFT ${dft.toFixed(3)} Å${k==='bulk'?' (projected; Ramasse et al.)':' (Chen et al.)'}<br>MACE ${fmt(r.mace)} · Tersoff ${fmt(r.tersoff)} Å`;
+   const on=el=>el.on('pointermove',e=>showTip(tipH,e)).on('pointerleave',hideTip);
+   svg.append('line').attr('x1',x(r.lo)).attr('x2',x(r.hi)).attr('y1',yc).attr('y2',yc).attr('stroke','var(--ink)').attr('stroke-width',3).attr('stroke-linecap','round');
+   if(k==='pentagon'){svg.append('line').attr('x1',x(r.chen.value-r.chen_err)).attr('x2',x(r.chen.value+r.chen_err)).attr('y1',yr).attr('y2',yr).attr('stroke','var(--warn)').attr('stroke-width',2);on(svg.append('rect').attr('x',x(r.chen.value)-6).attr('y',yr-6).attr('width',12).attr('height',12).attr('fill','var(--warn)').attr('stroke','var(--panel2)').attr('stroke-width',2))}
+   on(svg.append('path').attr('d',`M${x(dft)-7},${yr-5}L${x(dft)+7},${yr-5}L${x(dft)},${yr+7}Z`).attr('fill','none').attr('stroke','var(--ink)').attr('stroke-width',1.5));
+   [[r.tersoff,'var(--ters)'],[r.mace,'var(--mace)']].forEach(([v,c])=>on(svg.append('circle').attr('cx',x(v)).attr('cy',ym).attr('r',6).attr('fill',c).attr('stroke','var(--panel2)').attr('stroke-width',2)));
+   on(svg.append('rect').attr('x',x(r.stem)-6).attr('y',yc-6).attr('width',12).attr('height',12).attr('transform',`rotate(45 ${x(r.stem)} ${yc})`).attr('fill','var(--ink)').attr('stroke','var(--panel2)').attr('stroke-width',2))});
+  svg.append('text').attr('x',(w+m.l)/2).attr('y',h-4).attr('text-anchor','middle').text('Si–C length (Å)')})();
+ const REF=D.references.warner;
+ $('refList').innerHTML=REF.map(r=>`<li><a href="https://doi.org/${esc(r.doi)}">${esc(r.title)}</a><br><span class="small mute">${esc(r.authors)}. ${esc(r.journal)} ${esc(r.volume)}, ${esc(r.pages)} (${r.year})</span><br>${esc(r.use)}</li>`).join('');
+ $('showRings').addEventListener('click',()=>{setO('rings',true);setO('labels',true);drawV();document.querySelector('header').scrollIntoView()});
+
+ /* export */
+ if(/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname))$('dlRow').hidden=false;
+ let pyTxt='',repTxt='';
+ fetch('potentials.py').then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{pyTxt=t;$('pySrc').textContent=t}).catch(()=>{$('pySrc').textContent='Could not load potentials.py.'});
+ fetch('force_field_report.json').then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>repTxt=t).catch(()=>{});
+ const copy=(txt,name)=>{if(!txt){$('cpMsg').textContent=name+' is still loading.';return}navigator.clipboard.writeText(txt).then(()=>$('cpMsg').textContent=`Copied ${name}.`,()=>$('cpMsg').textContent='Copying was blocked; select the text instead.')};
+ $('cpPy').addEventListener('click',()=>copy(pyTxt,'potentials.py'));$('cpRep').addEventListener('click',()=>copy(repTxt,'the report'));
  charts.forEach(f=>f());document.querySelectorAll('svg').forEach(s=>ro.observe(s));
 }
 
+
+function buildHops(){const E=V.atoms.events.filter(e=>e.event==='hop_nn'||e.event==='hop_2nd').sort((a,b)=>a.t-b.t||a.track_id-b.track_id);const KIND={hop_nn:'nearest site',hop_2nd:'second site'};
+ $('hopN').textContent=E.length;
+ $('hopBody').innerHTML=E.map((e,i)=>`<tr data-i="${i}" tabindex="0"><td>${e.t+1} → ${e.u+1}</td><td>${(+e.disp_A).toFixed(2)} Å</td><td>${KIND[e.event]}</td><td>${esc(String(e.env_t??'').replace(/_/g,' '))}</td></tr>`).join('');
+ const pick=tr=>{const e=E[+tr.dataset.i];document.querySelectorAll('#hopBody tr').forEach(x=>x.classList.toggle('sel',x===tr));V.hl=e.track_id;$('hlClear').hidden=false;setO('tracks',true);setPlay(false);setF(e.t);const q=(V.trackBy[e.track_id]||[]).find(q=>q.frame===e.t);if(q)setZ(2,q.col,q.row);
+  $('hopNote').textContent=`Showing track ${e.track_id}: a ${(+e.disp_A).toFixed(2)} Å step from frame ${e.t+1} to ${e.u+1}. Step the frame slider to watch it.`;document.querySelector('header').scrollIntoView()};
+ $('hopBody').addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr)pick(tr)});
+ $('hopBody').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const tr=e.target.closest('tr');if(tr){e.preventDefault();pick(tr)}}})}
 /* ---------- loading ---------- */
 async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(label+' '+r.status);const rd=r.body.getReader();let n=0,parts=[];for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('loading').textContent=`Loading ${label}… ${(n/1048576).toFixed(1)} MB`}return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()))}
 (async()=>{
  try{
   D=await getJSON('data.json','results');initData();
-  const A=await getJSON('atoms.json','atom positions');V.atoms=A;V.trackBy={};A.tracks.forEach(t=>(V.trackBy[t.track_id]||(V.trackBy[t.track_id]=[])).push(t));Object.values(V.trackBy).forEach(a=>a.sort((p,q)=>p.frame-q.frame));
+  const A=await getJSON('atoms.json','atom positions');V.atoms=A;V.trackBy={};A.tracks.forEach(t=>(V.trackBy[t.track_id]||(V.trackBy[t.track_id]=[])).push(t));Object.values(V.trackBy).forEach(a=>a.sort((p,q)=>p.frame-q.frame));buildHops();
   for(let i=0;i<50;i++){const im=new Image();im.src=`frames/f${String(i).padStart(2,'0')}.jpg`;if(i===0)im.onload=drawV;V.imgs.push(im)}
-  $('loading').textContent='Hover any atom for its neighbours and bond lengths; double-click to zoom, drag to pan. Lengths are scaled so bulk C–C = 1.42 Å.';
+  $('loading').textContent='Hover any atom for its neighbors and bond lengths; double-click to zoom, drag to pan. Lengths are scaled so bulk C–C = 1.42 Å.';
   tour(ts);
  }catch(err){$('loading').textContent='Could not load the data files: '+err.message}
 })();
